@@ -1,0 +1,164 @@
+/* =====================================================================
+   התיבה הסודית: restrained finish.
+   Loaded last. Natural materials (walnut, bronze, sand, deep turquoise),
+   no sparkles, no pulsing halos, no candy gradients, no flashing.
+   Motion that stays: slow camera drift, physical movement (reels, gears,
+   doors, pages) and the game's own falling objects.
+   ===================================================================== */
+
+:root {
+  --gold-gradient: linear-gradient(180deg, #f6e6bd 0%, #e2c385 55%, #c49a55 100%);
+  --brass: linear-gradient(180deg, #ecd6a0 0%, #c9a35c 52%, #9c7638 100%);
+}
+
+/* ---------- titles: engraved brass, still ---------- */
+.gold-title, .map-heading h1, .case-heading h1, .password-panel h1, .wordplay-result strong, .xw-phrase,
+.prologue-scene .gold-title, .screen-reveal .gold-title, .cine-heading {
+  background-size: 100% 100%;
+  animation-name: none;
+}
+.prologue-scene .gold-title, .cine-heading { animation: rise 1.6s .3s both; }
+.screen-reveal .gold-title { animation: rise 1.2s .3s both; }
+
+/* ---------- buttons: brass plates ---------- */
+.primary-button { background: var(--brass); color: #2a1a0c; }
+.primary-button::after { display: none; }
+.primary-button:hover { transform: translateY(-1px); filter: brightness(1.05); box-shadow: 0 0 0 1px rgba(255, 240, 200, .5) inset, 0 10px 24px -8px rgba(20, 10, 2, .8); }
+.map-stamp { background: radial-gradient(circle at 40% 35%, #8a6438, #4a3018); box-shadow: 0 0 0 4px rgba(120, 84, 40, .35), 0 10px 24px -8px rgba(0, 0, 0, .7); }
+.door-lockmark b { background: var(--brass); box-shadow: 0 0 0 2px #f1dfb4, 0 6px 14px -4px rgba(0, 0, 0, .7); }
+.door-keyhole { animation: none; box-shadow: 0 0 0 2px #f1dfb4, 0 6px 14px -4px rgba(0, 0, 0, .7); }
+.door-number { box-shadow: none; }
+
+/* ---------- no sparkles, halos or endless pulsing ---------- */
+.door-sparkles, .gate-ring, .floating-notes { display: none; }
+.door-card.is-current .door-beam { animation: none; opacity: .45; }
+.door-card.is-current .door-arch { animation: none; box-shadow: 0 0 0 2px #f1dfb4, 0 0 0 5px var(--gate-a), 0 22px 40px -16px rgba(0, 0, 0, .85); }
+.door-card:not(:disabled):hover .door-arch { box-shadow: 0 0 0 2px #fff4d6, 0 0 0 5px var(--gate-a), 0 26px 44px -16px rgba(0, 0, 0, .9); }
+.door-card:not(:disabled):hover, .door-card:not(:disabled):focus-visible { transform: translateY(-4px); }
+.door-card:not(:disabled):hover .door-scene { transform: scale(1.08); filter: none; }
+.door-card:not(:disabled):hover .door-cta { transform: none; }
+.lock-card.is-current { animation: card-in .9s calc(var(--i) * 60ms) both; }
+.c3-lock.is-current .c3-lockbody { animation: none; box-shadow: 0 0 0 .14em #e2c385, 0 .3em .5em rgba(30, 10, 0, .55); }
+.c3-lock.is-current .c3-keyhole { box-shadow: none; }
+.chest-emblem, .chest-aura, .chest.is-open .chest-glow, .burst-core, .password-seal, .status-light,
+.cine.beat-3 .cine-crack, .section-dots i.is-now, .themed-progress i.is-now, .strip-slot.is-target,
+.xw-row.is-active .xw-cell.is-secret, .xw-drawer-light, .overlay-enter h2, .heartsky.is-full .heart-line, .far-star {
+  animation: none;
+}
+.status-light { box-shadow: none; }
+.password-seal { box-shadow: 0 0 0 5px rgba(110, 40, 20, .3), 0 10px 24px -8px rgba(0, 0, 0, .7); }
+.c3, .floating-note, .illusion-nudge { animation: none; }
+.illusion-nudge { box-shadow: 0 8px 18px -6px rgba(0, 0, 0, .7); }
+.burst-rays { animation: fade-in 2s both; }
+.primary-button, .cine-start .gate-play { animation: none; }
+.cine-start.is-glowing .gate-play { transform: none; box-shadow: 0 0 0 2px #f1dfb4, 0 0 60px 10px rgba(255, 220, 140, .6); }
+
+/* objects keep still unless something real moves them */
+.book3d, .lab-lens, .face-frame img, .face-art, .face-mark, .xw-drawer .xw-drawer-key, .spring-rays, .spring-sun { animation: none; }
+.reveal-key3d { animation: key-appear 1.4s cubic-bezier(.2, .8, .2, 1) both; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, .6)); }
+.face-mark { filter: none; }
+
+/* ---------- soft, legible text shadows instead of glows ---------- */
+.letter-slot.has-letter span, .golden-key span, .revealed-letter, .reveal-image span, .section-banner strong,
+.wordplay-progress strong, .sound-hud button.is-on, .alarm-stat strong, .door-title {
+  text-shadow: 0 2px 6px rgba(0, 0, 0, .6);
+}
+.revealed-letter, .reveal-image span { color: #f3dfa8; }
+
+/* ---------- photographs: natural colour, no boosted saturation ---------- */
+.cine-plain { filter: saturate(1.05) contrast(1.04); }
+.gear-photo, .themed-photo { filter: saturate(.95); }
+.evidence-photo { filter: none; }
+.cine-sky { opacity: .55; }
+
+/* ---------- scene changes: a quiet fade, no colour flash or blur ---------- */
+.scene-curtain { background: #120a04; }
+.scene-curtain::after { display: none; }
+.scene-stage[data-screen="room"] { animation: fade-in .9s ease-out both; }
+
+/* ---------- the alarm room: urgent but no strobing ---------- */
+.overlay-alarm { animation: overlay-in .4s both; }
+.screen-arcade.is-urgent::before, .is-urgent .arena-light { animation: none; }
+.hud-time.is-urgent { animation: none; box-shadow: 0 0 0 2px #c35331; }
+.hud-time.is-urgent strong, .time-warning { animation: none; text-shadow: none; }
+.siren-light { animation: none; box-shadow: 0 0 20px 4px rgba(194, 82, 48, .6); }
+
+/* =====================================================================
+   Room briefing: the room appears, the narrator speaks, and only then
+   the activity opens. Nothing to answer while the narration plays.
+   ===================================================================== */
+.room-briefing {
+  position: fixed; inset: 0; z-index: 30;
+  display: grid; align-items: end;
+  overflow: hidden; background: #120a04; color: #f6ecd6;
+}
+.briefing-photo {
+  position: absolute; inset: -4%;
+  background-size: cover; background-position: center;
+  animation: briefing-push 26s ease-out both;
+}
+.briefing-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(0deg, rgba(14, 8, 3, .92) 0%, rgba(14, 8, 3, .72) 32%, rgba(14, 8, 3, .12) 64%, rgba(14, 8, 3, .3) 100%);
+}
+.briefing-copy {
+  position: relative; z-index: 1;
+  width: min(880px, 100%); margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px) clamp(36px, 8vh, 80px);
+  text-align: center;
+}
+.briefing-kicker {
+  margin: 0 0 10px; color: #d9c08a; font-size: 13px; font-weight: 700; letter-spacing: .22em;
+  animation: rise 1s .2s both;
+}
+.briefing-title {
+  margin: 0; font-family: var(--font-display); font-size: clamp(34px, 5vw, 60px); font-weight: 900; line-height: 1.1;
+  color: #f3e3b8; text-shadow: 0 2px 10px rgba(0, 0, 0, .6);
+  animation: rise 1.2s .4s both;
+}
+.briefing-rule { width: 120px; height: 1px; margin: 18px auto; background: linear-gradient(90deg, transparent, #c9a35c, transparent); animation: fade-in 1s .8s both; }
+.briefing-text {
+  margin: 0 auto; max-width: 720px;
+  font-family: var(--font-display); font-size: clamp(18px, 2.1vw, 23px); line-height: 1.85; color: #f1e6cf;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .7);
+  animation: rise 1.4s .9s both;
+}
+.briefing-foot { min-height: 52px; margin-top: 26px; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.briefing-listening { display: inline-flex; align-items: center; gap: 10px; color: #cdb88e; font-size: 14px; letter-spacing: .06em; }
+.briefing-listening i { display: inline-block; width: 3px; height: 14px; border-radius: 2px; background: #c9a35c; transform-origin: bottom; animation: briefing-level 1.2s ease-in-out infinite alternate; }
+.briefing-listening i:nth-child(2) { animation-delay: -.4s; }
+.briefing-listening i:nth-child(3) { animation-delay: -.8s; }
+.briefing-start { animation: rise .8s both; }
+.briefing-skip {
+  position: absolute; z-index: 2; top: 18px; left: 18px;
+  padding: 6px 14px; border: 1px solid rgba(241, 223, 180, .25); border-radius: 99px;
+  background: rgba(14, 8, 3, .45); color: #cdb88e; font-size: 12px;
+}
+.briefing-skip:hover { color: #f3e3b8; border-color: rgba(241, 223, 180, .5); }
+.room-briefing.is-leaving { animation: briefing-out .8s ease-in forwards; }
+.room-briefing.is-section .briefing-photo { filter: brightness(.7); }
+
+@keyframes briefing-push { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+@keyframes briefing-level { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+@keyframes briefing-out { to { opacity: 0; } }
+
+/* the activity: no story text around the questions, just a compact title */
+.case-heading.is-compact { padding: 18px 0 12px; }
+.case-heading.is-compact h1 { font-size: clamp(26px, 3.4vw, 40px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .briefing-photo, .briefing-kicker, .briefing-title, .briefing-text, .briefing-rule, .briefing-listening i { animation: none; }
+}
+
+/* the current gate's call to action: a brass plate like every other button */
+.door-card.is-current .door-cta { background: var(--brass); color: #2a1a0c; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .7); }
+.door-card:not(:disabled):hover .door-cta { transform: none; filter: brightness(1.06); }
+
+/* "הבא": skips the narration and opens the activity */
+.briefing-next { min-height: 40px; padding: 0 22px; border: 1px solid rgba(241, 223, 180, .45); border-radius: 99px; background: rgba(14, 8, 3, .5); color: #f3e3b8; font-size: 15px; font-weight: 700; animation: fade-in 1s 1.2s both; }
+.briefing-next:hover { background: rgba(201, 163, 92, .22); border-color: #c9a35c; }
+
+/* entering a room: a simple fade to dark, no doors */
+.portal-fade { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: #120a04; animation: portal-fade 1.3s ease-in-out both; }
+@keyframes portal-fade { 0% { opacity: 0; } 45%, 60% { opacity: 1; } 100% { opacity: 0; } }
+

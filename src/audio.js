@@ -1,0 +1,580 @@
+import recorded from "./narration-manifest.json";
+import { cleanNarration, narrationKey } from "../scripts/narration-key.js";
+
+// Cinematic sound engine — all music and effects are synthesized live with the Web Audio API.
+// No audio files are required; the score adapts to the current scene ("mood").
+
+const PREFS_KEY = "secret-box-audio-v1";
+
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
+
+// Chord progressions (MIDI notes). Minor = mystery, major = revelation.
+const MOODS = {
+  desert: { chords: [[50, 57, 62, 66], [51, 58, 63, 67], [48, 55, 60, 63], [50, 57, 62, 66]], scale: [62, 63, 66, 67, 69, 70, 72, 74], beat: 0.62, pluck: 0.4, wind: 0.55, birds: true, cutoff: 1500 },
+  map: { chords: [[50, 57, 62, 66], [55, 62, 67, 71], [51, 58, 63, 67], [50, 57, 62, 69]], scale: [62, 63, 66, 67, 69, 70, 74], beat: 0.55, pluck: 0.5, wind: 0.35, birds: true, cutoff: 1900 },
+  room: { chords: [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59], [40, 47, 52, 55]], scale: [57, 60, 62, 64, 67, 69, 72], beat: 0.7, pluck: 0.38, wind: 0.22, cutoff: 1100 },
+  alarm: { chords: [[45, 52, 57, 60], [46, 53, 58, 61], [43, 50, 55, 59], [45, 52, 57, 64]], scale: [69, 72, 76, 81], beat: 0.22, pluck: 0.45, wind: 0, cutoff: 2200, pulse: true, drive: true },
+  heart: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]], scale: [62, 66, 69, 71, 74, 78], beat: 0.8, pluck: 0.3, wind: 0.15, cutoff: 1400, heartbeat: true },
+  lab: { chords: [[48, 55, 60, 64], [45, 52, 57, 64], [41, 48, 55, 60], [43, 50, 55, 62]], scale: [72, 74, 76, 79, 81, 84], beat: 0.5, pluck: 0.45, wind: 0.08, cutoff: 2400, glass: true },
+  puzzle: { chords: [[50, 57, 62, 66], [52, 59, 64, 67], [47, 54, 59, 62], [45, 52, 57, 61]], scale: [62, 64, 66, 69, 71, 74], beat: 0.6, pluck: 0.42, wind: 0.05, cutoff: 2000, glass: true },
+  treasure: { chords: [[50, 57, 62, 66], [45, 52, 57, 61], [47, 54, 59, 62], [43, 50, 55, 59]], scale: [62, 66, 69, 71, 74, 78, 81], beat: 0.45, pluck: 0.6, wind: 0.1, cutoff: 2600 },
+};
+
+class SoundEngine {
+  constructor() {
+    this.ctx = null;
+    this.mood = null;
+    this.prefs = { music: true, sfx: true, voice: true, volume: 0.85 };
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(PREFS_KEY) || "null");
+      if (saved) this.prefs = { ...this.prefs, ...saved };
+    } catch { /* ignore */ }
+    this.listeners = new Set();
+    this.step = 0;
+    this.nextTime = 0;
+    this.timer = null;
+  }
+
+  subscribe(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  emit() { this.listeners.forEach((fn) => fn(this.prefs)); }
+
+  setPref(key, value) {
+    this.prefs = { ...this.prefs, [key]: value };
+    try { window.localStorage.setItem(PREFS_KEY, JSON.stringify(this.prefs)); } catch { /* ignore */ }
+    if (this.ctx) {
+      if (key === "music") this.musicBus.gain.setTargetAtTime(value ? 0.55 : 0, this.ctx.currentTime, 0.4);
+      if (key === "sfx") this.sfxBus.gain.setTargetAtTime(value ? 0.9 : 0, this.ctx.currentTime, 0.05);
+    }
+    this.emit();
+  }
+
+  // Master volume 0..1 (music, effects and narration together).
+  setVolume(value) {
+    const v = Math.max(0, Math.min(1, Number(value) || 0));
+    this.setPref("volume", v);
+    if (this.ctx) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    if (player) player.volume = v;
+  }
+
+  init() {
+    if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    this.ctx = ctx;
+
+    this.master = ctx.createDynamicsCompressor();
+    this.master.threshold.value = -14;
+    this.master.ratio.value = 4;
+    this.out = ctx.createGain();
+    this.out.gain.value = this.prefs.volume ?? 0.85;
+    this.master.connect(this.out).connect(ctx.destination);
+
+    this.reverb = ctx.createConvolver();
+    this.reverb.buffer = this.impulse(4.2, 2.6);
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.value = 0.9;
+    this.reverb.connect(reverbGain).connect(this.master);
+
+    this.duck = ctx.createGain();
+    this.duck.gain.value = 1;
+    this.duck.connect(this.master);
+
+    this.musicBus = ctx.createGain();
+    this.musicBus.gain.value = this.prefs.music ? 0.55 : 0;
+    this.musicBus.connect(this.duck);
+    this.musicBus.connect(this.reverb);
+
+    this.sfxBus = ctx.createGain();
+    this.sfxBus.gain.value = this.prefs.sfx ? 0.9 : 0;
+    this.sfxBus.connect(this.master);
+    this.sfxSend = ctx.createGain();
+    this.sfxSend.gain.value = 0.45;
+    this.sfxBus.connect(this.sfxSend).connect(this.reverb);
+
+    this.noiseBuffer = this.makeNoise(3);
+    this.startWind();
+    this.nextTime = ctx.currentTime + 0.1;
+    this.timer = window.setInterval(() => this.schedule(), 90);
+    if (this.mood) this.applyMood(this.mood);
+  }
+
+  impulse(seconds, decay) {
+    const ctx = this.ctx;
+    const length = ctx.sampleRate * seconds;
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let c = 0; c < 2; c += 1) {
+      const data = buffer.getChannelData(c);
+      for (let i = 0; i < length; i += 1) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+    }
+    return buffer;
+  }
+
+  makeNoise(seconds) {
+    const ctx = this.ctx;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    return buffer;
+  }
+
+  startWind() {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const band = ctx.createBiquadFilter();
+    band.type = "bandpass";
+    band.frequency.value = 420;
+    band.Q.value = 0.7;
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.07;
+    lfoGain.gain.value = 260;
+    lfo.connect(lfoGain).connect(band.frequency);
+    this.windGain = ctx.createGain();
+    this.windGain.gain.value = 0;
+    src.connect(band).connect(this.windGain).connect(this.musicBus);
+    src.start();
+    lfo.start();
+  }
+
+  setMood(mood) {
+    if (!MOODS[mood] || mood === this.mood) return;
+    this.mood = mood;
+    if (this.ctx) this.applyMood(mood);
+  }
+
+  applyMood(mood) {
+    const m = MOODS[mood];
+    this.step = 0;
+    this.windGain.gain.setTargetAtTime(m.wind * 0.18, this.ctx.currentTime, 1.5);
+  }
+
+  // ---- music scheduler -------------------------------------------------
+  schedule() {
+    const ctx = this.ctx;
+    const m = MOODS[this.mood || "desert"];
+    if (!m) return;
+    while (this.nextTime < ctx.currentTime + 0.35) {
+      const t = this.nextTime;
+      const barLength = 16;
+      const chord = m.chords[Math.floor(this.step / barLength) % m.chords.length];
+      if (this.step % barLength === 0) this.pad(chord, t, m.beat * barLength, m.cutoff);
+      if (this.step % barLength === 0) this.drone(chord[0] - 12, t, m.beat * barLength);
+      if (Math.random() < m.pluck) {
+        const note = m.scale[Math.floor(Math.random() * m.scale.length)];
+        this.pluck(note, t, 0.08 + Math.random() * 0.06);
+      }
+      if (m.pulse && this.step % 2 === 0) this.kick(t, 0.5);
+      if (m.drive) this.voice("triangle", NOTE(chord[(this.step % 4)] - 12), t, m.beat * 0.9, 0.05, this.musicBus, { attack: 0.005, release: m.beat * 0.6 });
+      if (m.glass && this.step % 4 === 2 && Math.random() < 0.5) this.voice("sine", NOTE(m.scale[Math.floor(Math.random() * m.scale.length)] + 12), t, 1.6, 0.022, this.musicBus, { attack: 0.003, release: 1.5 });
+      if (m.pulse) this.hat(t);
+      if (m.heartbeat && this.step % 8 === 0) { this.kick(t, 0.55, 55); this.kick(t + 0.22, 0.4, 50); }
+      if (m.birds && Math.random() < 0.035) this.bird(t);
+      if (this.step % 32 === 0 && this.mood !== "alarm" && Math.random() < 0.6) this.chime(m.scale[m.scale.length - 1] + 12, t + 0.2);
+      this.nextTime += m.beat;
+      this.step += 1;
+    }
+  }
+
+  voice(type, freq, t, dur, gain, dest, { attack = 0.01, release = 0.3, detune = 0 } = {}) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.detune.value = detune;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + attack);
+    g.gain.setValueAtTime(gain, t + Math.max(attack, dur - release));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g).connect(dest);
+    osc.start(t);
+    osc.stop(t + dur + 0.05);
+    return { osc, g };
+  }
+
+  pad(chord, t, dur, cutoff) {
+    const ctx = this.ctx;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(cutoff * 0.4, t);
+    filter.frequency.linearRampToValueAtTime(cutoff, t + dur * 0.5);
+    filter.frequency.linearRampToValueAtTime(cutoff * 0.5, t + dur);
+    filter.Q.value = 0.8;
+    filter.connect(this.musicBus);
+    chord.forEach((n) => {
+      [-7, 7].forEach((d) => this.voice("sawtooth", NOTE(n), t, dur + 1.5, 0.018, filter, { attack: 2.2, release: 2.5, detune: d }));
+      this.voice("triangle", NOTE(n + 12), t, dur + 1.5, 0.012, filter, { attack: 3, release: 2.5 });
+    });
+  }
+
+  drone(n, t, dur) {
+    this.voice("sine", NOTE(n), t, dur + 1, 0.09, this.musicBus, { attack: 1.5, release: 2 });
+  }
+
+  pluck(n, t, gain) {
+    const ctx = this.ctx;
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(4200, t);
+    filter.frequency.exponentialRampToValueAtTime(600, t + 1.4);
+    filter.connect(this.musicBus);
+    this.voice("triangle", NOTE(n), t, 1.8, gain, filter, { attack: 0.005, release: 1.7 });
+    this.voice("sine", NOTE(n + 12), t, 1.2, gain * 0.4, filter, { attack: 0.005, release: 1.1 });
+  }
+
+  chime(n, t) {
+    [0, 7, 12].forEach((iv, i) => this.voice("sine", NOTE(n + iv), t + i * 0.09, 3, 0.03, this.musicBus, { attack: 0.005, release: 2.9 }));
+  }
+
+  kick(t, gain, base = 60) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.setValueAtTime(base * 2.2, t);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.7, t + 0.18);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    osc.connect(g).connect(this.musicBus);
+    osc.start(t);
+    osc.stop(t + 0.4);
+  }
+
+  hat(t) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 7000;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    src.connect(hp).connect(g).connect(this.musicBus);
+    src.start(t, Math.random());
+    src.stop(t + 0.06);
+  }
+
+  // A short desert-bird call: two quick rising whistles.
+  bird(t) {
+    const base = 2200 + Math.random() * 900;
+    for (let i = 0; i < 2; i += 1) {
+      const { osc } = this.voice("sine", base, t + i * 0.16, 0.12, 0.014, this.musicBus, { attack: 0.01, release: 0.09 });
+      osc.frequency.exponentialRampToValueAtTime(base * 1.35, t + i * 0.16 + 0.1);
+    }
+  }
+
+
+  noiseBurst(t, dur, { type = "bandpass", from = 400, to = 3000, gain = 0.3, q = 1 } = {}) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const f = ctx.createBiquadFilter();
+    f.type = type;
+    f.Q.value = q;
+    f.frequency.setValueAtTime(from, t);
+    f.frequency.exponentialRampToValueAtTime(to, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.4);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(this.sfxBus);
+    src.start(t, Math.random());
+    src.stop(t + dur + 0.05);
+  }
+
+  // ---- sound effects ---------------------------------------------------
+  // A bell for the n-th step of a sequence (rises with n).
+  bell(n = 0) {
+    if (!this.ctx || !this.prefs.sfx) return;
+    const t = this.ctx.currentTime + 0.01;
+    const scale = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86, 88];
+    const note = scale[Math.min(n, scale.length - 1)] + 12;
+    this.voice("sine", NOTE(note), t, 1.6, 0.06, this.sfxBus, { attack: 0.002, release: 1.55 });
+    this.voice("triangle", NOTE(note + 12), t, 0.8, 0.02, this.sfxBus, { attack: 0.002, release: 0.75 });
+  }
+
+  play(name) {
+    if (!this.ctx || !this.prefs.sfx) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime + 0.01;
+    const s = this.sfxBus;
+    switch (name) {
+      case "click":
+        this.voice("square", 1800, t, 0.03, 0.03, s, { attack: 0.002, release: 0.02 });
+        this.voice("sine", 900, t, 0.08, 0.05, s, { attack: 0.002, release: 0.07 });
+        break;
+      case "hover":
+        this.voice("sine", 1400, t, 0.06, 0.012, s, { attack: 0.005, release: 0.05 });
+        break;
+      case "whoosh":
+        this.noiseBurst(t, 0.9, { from: 300, to: 4000, gain: 0.25, q: 0.8 });
+        this.voice("sine", 90, t, 0.9, 0.12, s, { attack: 0.3, release: 0.5 });
+        break;
+      case "tick":
+        this.voice("square", 2400, t, 0.025, 0.05, s, { attack: 0.001, release: 0.02 });
+        break;
+      case "finalTick":
+        this.voice("square", 3200, t, 0.05, 0.08, s, { attack: 0.001, release: 0.04 });
+        break;
+      case "collect":
+        this.voice("triangle", NOTE(88), t, 0.4, 0.08, s, { attack: 0.002, release: 0.35 });
+        this.voice("sine", NOTE(95), t + 0.05, 0.5, 0.05, s, { attack: 0.002, release: 0.45 });
+        break;
+      case "correct":
+        [74, 78, 81, 86].forEach((n, i) => this.voice("triangle", NOTE(n), t + i * 0.08, 0.9, 0.09, s, { attack: 0.005, release: 0.8 }));
+        break;
+      case "wrong":
+        this.voice("sine", NOTE(50), t, 0.5, 0.15, s, { attack: 0.01, release: 0.4 });
+        this.voice("triangle", NOTE(49), t + 0.12, 0.5, 0.08, s, { attack: 0.01, release: 0.4 });
+        break;
+      case "unlock":
+        this.noiseBurst(t, 0.12, { type: "highpass", from: 3000, to: 5000, gain: 0.3 });
+        this.noiseBurst(t + 0.25, 0.1, { type: "highpass", from: 2500, to: 4000, gain: 0.35 });
+        this.voice("square", 180, t + 0.25, 0.08, 0.08, s, { attack: 0.002, release: 0.06 });
+        [62, 69, 74, 78, 81].forEach((n, i) => this.voice("sine", NOTE(n + 12), t + 0.45 + i * 0.07, 2.2, 0.06, s, { attack: 0.005, release: 2 }));
+        this.boom(t + 0.3, 0.35);
+        break;
+      case "reveal":
+        [81, 86, 93].forEach((n, i) => this.voice("sine", NOTE(n), t + i * 0.12, 3.5, 0.06, s, { attack: 0.005, release: 3.4 }));
+        this.voice("triangle", NOTE(62), t, 3, 0.08, s, { attack: 0.4, release: 2.4 });
+        break;
+      case "boom":
+        this.boom(t, 0.7);
+        break;
+      case "rumble":
+        this.noiseBurst(t, 2.6, { type: "lowpass", from: 120, to: 60, gain: 0.6 });
+        this.boom(t + 0.2, 0.6);
+        break;
+      case "swell":
+        [50, 57, 62, 66, 69].forEach((n) => this.voice("sawtooth", NOTE(n), t, 4, 0.02, s, { attack: 3, release: 0.8 }));
+        this.noiseBurst(t, 3.8, { from: 200, to: 6000, gain: 0.12 });
+        break;
+      case "chest":
+        this.noiseBurst(t, 1.4, { type: "bandpass", from: 180, to: 520, gain: 0.35, q: 6 });
+        this.boom(t + 1.2, 0.9);
+        [50, 57, 62, 66, 69, 74, 78].forEach((n, i) => this.voice("sine", NOTE(n + 12), t + 1.3 + i * 0.1, 5, 0.05, s, { attack: 0.01, release: 4.8 }));
+        [50, 57, 62, 66].forEach((n) => this.voice("sawtooth", NOTE(n), t + 1.2, 6, 0.025, s, { attack: 1.2, release: 4 }));
+        break;
+      case "page":
+        this.noiseBurst(t, 0.35, { type: "highpass", from: 1500, to: 6000, gain: 0.12 });
+        break;
+      case "magic":
+        [74, 78, 81, 86, 90, 93].forEach((n, i) => this.voice("sine", NOTE(n), t + i * 0.06, 1.6, 0.05, s, { attack: 0.004, release: 1.5 }));
+        this.noiseBurst(t, 1.4, { type: "highpass", from: 5000, to: 9000, gain: 0.08 });
+        this.voice("triangle", NOTE(62), t, 1.8, 0.07, s, { attack: 0.3, release: 1.4 });
+        break;
+      case "sand":
+        this.noiseBurst(t, 2.2, { type: "bandpass", from: 900, to: 260, gain: 0.22, q: 0.6 });
+        break;
+      case "gust":
+        this.noiseBurst(t, 2.6, { type: "bandpass", from: 220, to: 900, gain: 0.3, q: 0.5 });
+        break;
+      case "glint":
+        this.voice("sine", NOTE(96 + Math.floor(Math.random() * 5)), t, 0.6, 0.03, s, { attack: 0.002, release: 0.55 });
+        break;
+      case "hoverGate":
+        this.voice("sine", NOTE(86), t, 0.5, 0.025, s, { attack: 0.01, release: 0.45 });
+        this.voice("sine", NOTE(93), t + 0.05, 0.6, 0.018, s, { attack: 0.01, release: 0.55 });
+        this.noiseBurst(t, 0.4, { type: "highpass", from: 6000, to: 8000, gain: 0.03 });
+        break;
+      case "stoneDoor":
+        this.noiseBurst(t, 1.1, { type: "lowpass", from: 300, to: 120, gain: 0.45 });
+        this.noiseBurst(t + 0.1, 0.8, { type: "bandpass", from: 240, to: 520, gain: 0.18, q: 5 });
+        this.boom(t + 0.05, 0.4);
+        [62, 69, 74].forEach((n, i) => this.voice("sine", NOTE(n + 12), t + 0.6 + i * 0.1, 1.8, 0.04, s, { attack: 0.01, release: 1.7 }));
+        break;
+      case "glass":
+        [91, 98, 103].forEach((n, i) => this.voice("sine", NOTE(n), t + i * 0.015, 1.2, 0.04 / (i + 1), s, { attack: 0.001, release: 1.15 }));
+        break;
+      case "discover":
+        [69, 74, 78, 81, 86].forEach((n, i) => this.voice("triangle", NOTE(n), t + i * 0.07, 1.4, 0.07, s, { attack: 0.004, release: 1.3 }));
+        this.noiseBurst(t, 0.9, { type: "highpass", from: 4000, to: 8000, gain: 0.06 });
+        break;
+      case "alarm":
+        for (let i = 0; i < 3; i += 1) {
+          const { osc } = this.voice("sawtooth", 520, t + i * 0.55, 0.5, 0.05, s, { attack: 0.02, release: 0.1 });
+          osc.frequency.linearRampToValueAtTime(980, t + i * 0.55 + 0.45);
+        }
+        break;
+      case "spark":
+        this.voice("triangle", NOTE(91), t, 0.3, 0.06, s, { attack: 0.002, release: 0.28 });
+        this.voice("sine", NOTE(98), t + 0.04, 0.4, 0.04, s, { attack: 0.002, release: 0.38 });
+        this.noiseBurst(t, 0.25, { type: "highpass", from: 6000, to: 9000, gain: 0.05 });
+        break;
+      case "keyFly":
+        this.noiseBurst(t, 0.8, { from: 600, to: 6000, gain: 0.14, q: 1.2 });
+        [81, 86, 90].forEach((n, i) => this.voice("sine", NOTE(n), t + 0.3 + i * 0.08, 0.9, 0.04, s, { attack: 0.004, release: 0.85 }));
+        break;
+      case "fanfare":
+        [[62, 66, 69], [64, 67, 71], [66, 69, 74]].forEach((chord, i) => chord.forEach((n) => {
+          this.voice("sawtooth", NOTE(n), t + i * 0.22, i === 2 ? 1.8 : 0.24, 0.022, s, { attack: 0.01, release: i === 2 ? 1.5 : 0.1 });
+          this.voice("triangle", NOTE(n + 12), t + i * 0.22, i === 2 ? 1.8 : 0.24, 0.03, s, { attack: 0.01, release: i === 2 ? 1.5 : 0.1 });
+        }));
+        this.boom(t + 0.44, 0.35);
+        break;
+      case "mechanism":
+        for (let i = 0; i < 4; i += 1) {
+          this.noiseBurst(t + i * 0.11, 0.07, { type: "bandpass", from: 1800, to: 1200, gain: 0.25, q: 4 });
+          this.voice("square", 140 - i * 12, t + i * 0.11, 0.06, 0.04, s, { attack: 0.001, release: 0.05 });
+        }
+        break;
+      case "urgent":
+        this.voice("square", 1500, t, 0.07, 0.06, s, { attack: 0.001, release: 0.06 });
+        this.kick(t, 0.45, 70);
+        break;
+      case "write":
+        this.noiseBurst(t, 0.22, { type: "bandpass", from: 2500, to: 4200, gain: 0.12, q: 2 });
+        this.noiseBurst(t + 0.16, 0.18, { type: "bandpass", from: 3000, to: 5000, gain: 0.08, q: 2 });
+        break;
+      case "tap":
+        this.voice("sine", 620, t, 0.09, 0.08, s, { attack: 0.001, release: 0.08 });
+        this.noiseBurst(t, 0.05, { type: "bandpass", from: 1600, to: 1400, gain: 0.12, q: 3 });
+        break;
+      case "focus":
+        this.noiseBurst(t, 0.7, { type: "bandpass", from: 3000, to: 500, gain: 0.08, q: 2 });
+        this.voice("sine", NOTE(79), t + 0.35, 0.8, 0.03, s, { attack: 0.01, release: 0.75 });
+        break;
+      case "ripple":
+        [0, 0.18, 0.4].forEach((d, i) => {
+          const { osc } = this.voice("sine", 520 - i * 60, t + d, 0.35, 0.05 / (i + 1), s, { attack: 0.005, release: 0.3 });
+          osc.frequency.exponentialRampToValueAtTime(1200 - i * 120, t + d + 0.18);
+        });
+        this.noiseBurst(t, 0.6, { type: "bandpass", from: 900, to: 400, gain: 0.05, q: 3 });
+        break;
+      case "static":
+        this.noiseBurst(t, 0.45, { type: "highpass", from: 2000, to: 2500, gain: 0.16 });
+        this.voice("square", 120, t, 0.3, 0.025, s, { attack: 0.002, release: 0.25 });
+        break;
+      case "coin":
+        [0, 0.07, 0.15].forEach((d, i) => {
+          this.voice("triangle", NOTE(95 + i * 2), t + d, 0.4, 0.05, s, { attack: 0.001, release: 0.38 });
+          this.voice("sine", NOTE(100 + i), t + d + 0.01, 0.3, 0.03, s, { attack: 0.001, release: 0.28 });
+        });
+        break;
+      case "star":
+        [86, 93, 98].forEach((n, i) => this.voice("sine", NOTE(n), t + i * 0.09, 1.6, 0.04, s, { attack: 0.003, release: 1.55 }));
+        break;
+      default:
+        break;
+    }
+  }
+
+  boom(t, gain) {
+    const ctx = this.ctx;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.frequency.setValueAtTime(110, t);
+    osc.frequency.exponentialRampToValueAtTime(32, t + 1.4);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8);
+    osc.connect(g).connect(this.sfxBus);
+    osc.start(t);
+    osc.stop(t + 1.9);
+  }
+
+  // Lowers the background music under narration (or almost silences it for a song clip).
+  duckMusic(on, level = 0.35) {
+    if (!this.ctx) return;
+    this.duck.gain.setTargetAtTime(on ? level : 1, this.ctx.currentTime, 0.3);
+  }
+}
+
+export const sound = new SoundEngine();
+
+// ---- narrator ------------------------------------------------------------
+// Every line is pre-recorded with a natural Hebrew voice (npm run narration → public/narration/*.mp3).
+// The browser's own speech voice is used only for a line that has no recording.
+
+const RECORDED = new Set(recorded);
+const NARRATION_BASE = `${import.meta.env.BASE_URL}narration/`;
+
+let cachedVoice = null;
+function pickVoice() {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices().filter((v) => /^he|^iw/i.test(v.lang));
+  if (!voices.length) return null;
+  const natural = (v) => /natural|online|neural/i.test(v.name);
+  cachedVoice = voices.find((v) => natural(v) && /hila/i.test(v.name)) || voices.find(natural) || voices.find((v) => /hila/i.test(v.name)) || voices.find((v) => /avri|asaf/i.test(v.name)) || voices[0];
+  return cachedVoice;
+}
+if (typeof window !== "undefined" && "speechSynthesis" in window) {
+  pickVoice();
+  window.speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+export function narratorAvailable() {
+  return RECORDED.size > 0 || Boolean(cachedVoice || pickVoice());
+}
+
+let speakToken = 0;
+let player = null;
+export function stopNarration() {
+  speakToken += 1;
+  if (player) { player.onended = null; player.onerror = null; player.pause(); player = null; }
+  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  sound.duckMusic(false);
+}
+
+// Plays the recording of a line, fading the music under it. Resolves true when it finished, false if stopped.
+function playRecording(key, token) {
+  return new Promise((resolve) => {
+    const audio = new Audio(`${NARRATION_BASE}${key}.mp3`);
+    player = audio;
+    audio.volume = sound.prefs.volume ?? 0.85;
+    const end = (ok) => {
+      if (player === audio) player = null;
+      if (token === speakToken) sound.duckMusic(false);
+      resolve(ok);
+    };
+    audio.onended = () => end(token === speakToken);
+    audio.onerror = () => end(null);
+    sound.duckMusic(true);
+    audio.play().catch(() => end(null));
+  });
+}
+
+// Fallback: the browser voice, sentence by sentence (avoids long-utterance cut-offs).
+function speakWithBrowser(text, token) {
+  const voice = cachedVoice || pickVoice();
+  if (!voice) return Promise.resolve(false);
+  const parts = text.split(/(?<=[.!?…—])\s+/).filter(Boolean);
+  sound.duckMusic(true);
+  return new Promise((resolve) => {
+    let i = 0;
+    const next = () => {
+      if (token !== speakToken) { resolve(false); return; }
+      if (i >= parts.length) { sound.duckMusic(false); resolve(true); return; }
+      const u = new SpeechSynthesisUtterance(parts[i]);
+      i += 1;
+      u.voice = voice;
+      u.lang = voice.lang;
+      u.rate = 0.92;
+      u.volume = sound.prefs.volume ?? 0.85;
+      u.pitch = 1;
+      let done = false;
+      const finish = () => { if (!done) { done = true; window.setTimeout(next, 320); } };
+      u.onend = finish;
+      u.onerror = finish;
+      window.setTimeout(finish, 1500 + parts[i - 1].length * 130);
+      window.speechSynthesis.speak(u);
+    };
+    next();
+  });
+}
+
+export async function narrate(text) {
+  stopNarration();
+  if (!text || !sound.prefs.voice) return false;
+  const token = speakToken;
+  const clean = cleanNarration(text);
+  const key = narrationKey(clean);
+  if (RECORDED.has(key)) {
+    const ok = await playRecording(key, token);
+    if (ok !== null) return ok;
+    if (token !== speakToken) return false;
+  }
+  return speakWithBrowser(clean, token);
+}
