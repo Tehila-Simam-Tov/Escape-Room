@@ -1,0 +1,211 @@
+/* =====================================================================
+   The desert world: five layers, one light.
+   Loaded last. Every effect is slow and soft: cinematic, never flashing.
+   The colors are tokens, so the time of day can move them later.
+   ===================================================================== */
+
+.dw {
+  /* afternoon: the sun low on the right, long shadows to the left */
+  --sky-top: #2f69a8;
+  --sky-mid: #86b1d4;
+  --sky-low: #e4d2b2;
+  --sky-horizon: #f1c68c;
+  --sun-x: 84%;
+  --sun-y: 15%;
+  --sun-glow: 255, 214, 150;
+  --mount-far-hi: #c4a49a;
+  --mount-far-lo: #d8b497;
+  --mount-mid-hi: #b48a6d;
+  --mount-mid-lo: #c99c76;
+  --mount-lit: #ffe2b8;
+  --haze: #f0cd9d;
+  --sand-far-hi: #efc890;
+  --sand-far-lo: #dca86c;
+  --sand-hi: #f2c385;
+  --sand-mid: #e1a462;
+  --sand-lo: #c27f42;
+  --sand-near-hi: #d4914f;
+  --sand-near-lo: #9f612d;
+  --sand-shadow: #874c3d;
+  --sun-wash: #fff0c8;
+  --ripple-dark: #a1622f;
+  --ripple-light: #ffe6b6;
+  --crest: #fff2d2;
+  --stone-hi: #ad8865;
+  --stone-lo: #4b3121;
+  --contact: #3b200f;
+
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background: var(--sky-horizon);
+  pointer-events: none;
+}
+
+/* a layer covers the screen; parallax (stage 2) moves it by --depth */
+.dw-layer { position: absolute; inset: 0; will-change: transform; }
+
+/* the 16:9 frame every terrain layer shares: as wide as the screen or as tall as it, aligned to the bottom */
+.dw-frame, .dw-sky {
+  position: absolute; left: 50%; bottom: 0;
+  width: max(100vw, 177.7778dvh); aspect-ratio: 16 / 9;
+  transform: translateX(-50%);
+}
+.dw-svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.dw-grain, .dw-mottle { mix-blend-mode: overlay; }
+.dw-mottle { opacity: .55; }
+.dw-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.dw-photo-whole { position: fixed; object-position: 50% 70%; }
+
+/* ---------- 1. sky and sun ---------- */
+.dw-sky {
+  height: auto; min-height: 100dvh;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 28%, var(--sky-low) 46%, var(--sky-horizon) 56%, var(--sky-horizon) 100%);
+}
+.dw-sun { position: absolute; left: var(--sun-x); top: var(--sun-y); width: 0; height: 0; }
+.dw-sun i { position: absolute; border-radius: 50%; }
+.dw-sun-halo {
+  width: 80vmax; height: 80vmax; margin: -40vmax;
+  /* plain transparency, not a blend mode: a full-screen blend would be recomposited on every frame */
+  background: radial-gradient(circle, rgba(255, 249, 232, .9) 0%, rgba(var(--sun-glow), .45) 4%, rgba(var(--sun-glow), .16) 13%, rgba(var(--sun-glow), .05) 28%, transparent 48%);
+}
+.dw-sun-disc {
+  width: 6.5vmin; height: 6.5vmin; margin: -3.25vmin;
+  background: radial-gradient(circle, #fffef9 58%, rgba(255, 248, 226, .55) 72%, transparent 76%);
+  box-shadow: 0 0 5vmin 1.6vmin rgba(255, 242, 205, .65);
+}
+
+/* ---------- 4. the chest, sunk in the sand ---------- */
+.dw-chest-box {
+  position: absolute; left: var(--ground-x); bottom: calc(100% - var(--ground-y));
+  width: min(21%, 66vw); aspect-ratio: 443 / 331;
+  transform: translate(-50%, 13%);
+  container-type: inline-size;
+}
+.dw-chest-body { position: absolute; inset: 0; isolation: isolate; transition: transform 3.2s cubic-bezier(.2, .7, .2, 1); }
+.dw-chest-img { display: block; width: 100%; height: 100%; user-select: none; filter: sepia(.14) saturate(1.05) brightness(1.03) contrast(1.03); }
+/* sunlight from the right: the side toward the sun warm and bright, the far side cooler and darker */
+.dw-chest-light, .dw-chest-rim {
+  position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--chest-url) center / 100% 100% no-repeat; mask: var(--chest-url) center / 100% 100% no-repeat;
+}
+.dw-chest-light { background: linear-gradient(250deg, rgba(255, 222, 165, .8) 0%, rgba(255, 200, 130, .28) 40%, rgba(64, 38, 78, .5) 100%); mix-blend-mode: soft-light; }
+.dw-chest-rim { background: linear-gradient(268deg, rgba(255, 236, 194, .55) 0%, transparent 12%), linear-gradient(180deg, rgba(255, 236, 194, .4) 0%, transparent 20%); mix-blend-mode: screen; opacity: .65; }
+/* the small 12 engraved on the lid */
+.dw-chest-mark {
+  position: absolute; left: 41%; top: 21%; transform: translate(-50%, -50%) rotate(-3deg) skewX(-6deg);
+  font-family: var(--font-display, serif); font-weight: 900; font-size: 3.9cqw; line-height: 1; letter-spacing: .03em;
+  padding: .14em .42em .1em; border-radius: 50% / 46%;
+  color: #e7c77c;
+  background: radial-gradient(ellipse at 50% 40%, #3a2514, #1d1209 80%);
+  box-shadow: inset 0 .06em .12em rgba(0, 0, 0, .8), 0 0 0 .05em rgba(214, 170, 92, .75), 0 .04em .08em rgba(255, 236, 190, .35);
+  text-shadow: 0 -.04em 0 rgba(0, 0, 0, .9), 0 .04em 0 rgba(255, 240, 200, .35);
+  transition: opacity 2.4s ease, text-shadow 2.4s ease;
+}
+.dw-sandlip { position: absolute; inset: 0; }
+/* shadows lie on the sand, above the sand lip */
+.dw-shade { pointer-events: none; }
+.dw-chest-cast {
+  position: absolute; inset: 0;
+  transform-origin: 50% 86%; transform: scaleY(-.28) skewX(58deg);
+  background: rgba(58, 26, 10, .62);
+  -webkit-mask: var(--chest-url) center / 100% 100% no-repeat; mask: var(--chest-url) center / 100% 100% no-repeat;
+  filter: blur(6px); opacity: .7;
+  transition: opacity 3s ease, transform 3.2s cubic-bezier(.2, .7, .2, 1);
+}
+.dw-chest-contact {
+  position: absolute; left: -2%; right: 6%; top: 76%; height: 16%;
+  background: radial-gradient(ellipse 50% 50% at 46% 50%, rgba(40, 17, 5, .62), rgba(40, 17, 5, .3) 50%, transparent 76%);
+  filter: blur(3px);
+  transition: opacity 3s ease;
+}
+/* buried: before the wind uncovers it */
+.dw-chest-box.is-buried .dw-chest-body { transform: translateY(46%); }
+.dw-chest-box.is-buried .dw-chest-cast { opacity: .15; transform: scaleY(-.12) skewX(58deg); }
+.dw-chest-box.is-buried .dw-chest-contact { opacity: .5; }
+
+/* ---------- the whole scene ---------- */
+.dw-grade {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(255, 196, 128, 0) 0%, rgba(255, 170, 96, .05) 55%, rgba(110, 52, 18, .12) 100%);
+}
+.dw-vignette { position: absolute; inset: 0; background: radial-gradient(ellipse 95% 80% at 50% 38%, transparent 62%, rgba(24, 14, 10, .4) 100%), linear-gradient(0deg, rgba(40, 18, 6, .28), transparent 22%); }
+/* the opening rises out of the dark into the gold of the desert */
+.dw-dusk { position: absolute; inset: 0; z-index: 3; background: #080402; pointer-events: none; animation: dw-dawn 5.5s cubic-bezier(.35, .05, .25, 1) both; }
+.dw-dusk.is-waiting { animation: none; opacity: .82; }
+@keyframes dw-dawn { 0% { opacity: 1; } 18% { opacity: .92; } 100% { opacity: 0; } }
+
+/* =====================================================================
+   The opening screen (Gate)
+   ===================================================================== */
+.screen-gate.cine { width: 100vw; height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; }
+.screen-gate .letterbox { display: none; }
+.screen-gate .cine-world { position: fixed; inset: 0; transform-origin: 50% 66%; transition: transform 4s cubic-bezier(.45, 0, .2, 1); }
+.screen-gate.cine.beat-0 .cine-world { transform: none; }
+.screen-gate.cine.beat-1 .cine-world { transform: scale(1.025); }
+.screen-gate.cine.beat-2 .cine-world { transform: scale(1.055); }
+.screen-gate.cine.beat-3 .cine-world, .screen-gate.cine.beat-4 .cine-world { transform: scale(1.08); }
+.screen-gate.cine.beat-5 .cine-world { transform: none; }
+.screen-gate.cine.is-launching .cine-world { transform: scale(2.4); transition: transform 1.5s cubic-bezier(.7, 0, .3, 1); }
+.screen-gate .dw-chest-mark { opacity: 0; }
+.screen-gate.beat-3 .dw-chest-mark, .screen-gate.beat-4 .dw-chest-mark, .screen-gate.beat-5 .dw-chest-mark { opacity: 1; }
+.dw-chest-mark { transition: opacity 2.4s ease, color 2.4s ease, box-shadow 2.4s ease; }
+.screen-gate.beat-3 .dw-chest-mark { color: #fff0c4; box-shadow: inset 0 .06em .12em rgba(0, 0, 0, .8), 0 0 0 .05em rgba(255, 220, 140, .95), 0 0 .8em rgba(255, 214, 140, .55); }
+.screen-gate .cine-glint { left: 41%; top: 21%; width: 9cqw; height: 9cqw; margin: -4.5cqw; }
+
+/* the words: title in the upper third, the chest below it, the button under the chest */
+.screen-gate .cine-title {
+  position: fixed; inset: 0; z-index: 6;
+  display: flex; flex-direction: column; align-items: center;
+  padding: max(5.5dvh, 28px) 16px 0; text-align: center;
+  background: none; pointer-events: none;
+}
+.screen-gate .cine-title > * { pointer-events: auto; }
+.screen-gate .cine-title::before {
+  content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 52dvh; pointer-events: none;
+  background: radial-gradient(ellipse 44% 58% at 50% 26%, rgba(20, 18, 24, .26), rgba(20, 18, 24, .08) 60%, transparent 80%);
+}
+.screen-gate .gate-kicker {
+  margin: 0 0 1.4dvh; color: #f7e6bb; font-size: clamp(13px, 1.25vw, 16px); font-weight: 600; letter-spacing: .26em;
+  text-shadow: 0 1px 2px rgba(20, 10, 2, .9), 0 2px 14px rgba(20, 10, 2, .7);
+}
+.screen-gate .cine-heading { margin: 0; font-size: clamp(38px, min(7.2vw, 11dvh), 104px); line-height: 1.05; }
+.screen-gate .cine-heading span { margin-top: .9dvh; }
+.screen-gate .cine-found { margin: 1.6dvh 0 0; font-size: clamp(15px, min(1.7vw, 2.5dvh), 21px); line-height: 1.6; }
+/* the button stands on the sand just under the chest (--ground-f is where the chest stands, 0..1 of the frame) */
+.screen-gate .cine-start {
+  position: fixed; left: 50%; bottom: auto;
+  top: calc(100dvh - max(100dvh, 56.25vw) * (1 - var(--ground-f, .7)) + 3dvh);
+  width: max-content; transform: none; translate: -50% 0; flex-direction: row; gap: 16px; margin: 0;
+}
+.screen-gate .cine-start .gate-play { width: clamp(56px, 8dvh, 76px); height: clamp(56px, 8dvh, 76px); font-size: clamp(22px, 3dvh, 28px); }
+.screen-gate .cine-start .gate-label { font-size: clamp(21px, min(2.6vw, 3.6dvh), 30px); white-space: nowrap; }
+.screen-gate .cine-title .gate-tip {
+  position: fixed; left: 50%; right: auto; bottom: calc(16px + 64px); transform: none; translate: -50% 0;
+  width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 5px 14px; border-radius: 99px;
+  color: #f6ead0; font-size: 12.5px; letter-spacing: .02em; background: rgba(24, 12, 4, .38);
+}
+.screen-gate .cine-chips { top: 16px; left: 16px; }
+
+/* the first caption: light words, a soft shadow, a slow fade in */
+.screen-gate .cine-caption {
+  max-width: min(860px, calc(100vw - 32px)); margin-top: 6dvh; padding: 12px 22px;
+  color: #fff8ea; font-size: clamp(22px, min(3vw, 4.6dvh), 38px); line-height: 1.55; font-weight: 500;
+  text-shadow: 0 1px 2px rgba(18, 9, 2, .85), 0 3px 24px rgba(18, 9, 2, .7), 0 0 44px rgba(18, 9, 2, .45);
+  animation: dw-caption-in 2.6s cubic-bezier(.2, .6, .2, 1) both;
+}
+.screen-gate.beat-0 .cine-caption { animation-delay: .5s; animation-duration: 3s; }
+@keyframes dw-caption-in { from { opacity: 0; transform: translateY(10px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+
+@media (max-width: 760px) {
+  .screen-gate .cine-title { padding-top: 70px; }
+  .screen-gate .cine-chips { top: 12px; left: 12px; right: 12px; justify-content: center; }
+  .screen-gate .cine-title .gate-tip { bottom: 64px; font-size: 11.5px; white-space: normal; text-align: center; }
+  .screen-gate .cine-start { flex-direction: row; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen-gate .cine-world, .dw-chest-body, .dw-chest-cast { transition: none !important; }
+  .dw-dusk { animation-duration: 1.2s; }
+}
+
+/* the dash between the two parts of the title is read aloud, but on its own line it is not shown */
+.dw-sr-dash { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

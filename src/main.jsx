@@ -14,12 +14,15 @@ import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
+import { DesertWorld, GROUND_F } from "./world/DesertWorld.jsx";
+import chestClean from "./assets/fx/chest-closed-clean.webp";
 import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
 import "./world.css";
 import "./immersive.css";
 import "./design-system.css";
+import "./world/world-cinema.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -493,11 +496,16 @@ function Gate({ onEnter }) {
   const [withSound, setWithSound] = useState(false);
   // Browsers block sound until the first tap: the entrance asks for it with one clear button.
   const [askAudio, setAskAudio] = useState(true);
+  // Once skipped, the remaining beats of the shot must not play (nor speak) any more.
+  const skipped = useRef(false);
 
   useEffect(() => {
+    // The shot waits behind the sound question, so it is seen from its first frame whatever the answer.
+    if (askAudio) { setBeat(0); return undefined; }
     let alive = true;
+    skipped.current = false;
     const timers = [];
-    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
+    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && !skipped.current && fn(), ms));
     // Without sound the shot runs a little faster; with sound it follows the narration.
     const k = withSound ? 1 : 0.62;
     setBeat(0);
@@ -509,7 +517,7 @@ function Gate({ onEnter }) {
     at(GATE_BEATS[4] * k, () => { setBeat(4); sound.play("mechanism"); sound.play("boom"); if (withSound) narrate("התיבה נמצאה. שנים עשר מנעולים עדיין נעולים."); });
     at(GATE_BEATS[5] * k, () => { setBeat(5); if (withSound) narrate("נדרשים שנים עשר מפתחות כדי לחשוף את המטמון."); });
     return () => { alive = false; timers.forEach(window.clearTimeout); };
-  }, [run]);
+  }, [run, askAudio]);
 
   const playWithSound = () => {
     sound.init();
@@ -517,44 +525,44 @@ function Gate({ onEnter }) {
     setWithSound(true);
     setRun((r) => r + 1);
   };
-  const skip = () => { stopNarration(); setBeat(5); };
+  const skip = () => { skipped.current = true; stopNarration(); setBeat(5); };
   useSkipNarration(skip);
   const launch = () => {
     if (launching) return;
     sound.init();
     stopNarration();
     sound.play("unlock");
+    skipped.current = true;
     setBeat(5);
     setLaunching(true);
     window.setTimeout(onEnter, 1400);
   };
 
   return (
-    <main className={`screen screen-gate cine beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1">
-      <div className="cine-world" key={run} aria-hidden="true">
-        <div className="cine-photo cine-plain" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-        <div className="cine-sky" />
-        <div className="cine-sun"><i /></div>
-        <div className="cine-dig">
-          <img className="cine-chest cine-chest-closed" src={FX.chestClosed} alt="" />
-          <span className="cine-mark">12</span>
-          <span className="cine-glint" />
-          <div className="cine-sandpile" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-          <div className="cine-spray">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
-        </div>
-        <div className="cine-photo cine-foreground" style={{ backgroundImage: `url("${DESERT.plateau}")` }} />
+    <main className={`screen screen-gate cine beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1" style={{ "--ground-f": GROUND_F }}>
+      <div className="cine-world" key={`${run}-${askAudio ? "wait" : "go"}`} aria-hidden="true">
+        <DesertWorld
+          chest={{
+            src: chestClean,
+            buried: beat < 2,
+            children: (
+              <>
+                <span className="cine-glint" />
+                <div className="cine-spray">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
+              </>
+            ),
+          }}
+        />
         <Particles mode="dust" count={70} />
-        <div className="cine-grade" />
+        <div className={`dw-dusk ${askAudio ? "is-waiting" : ""}`} />
       </div>
-      <div className="letterbox letterbox-top" aria-hidden="true" />
-      <div className="letterbox letterbox-bottom" aria-hidden="true" />
       {launching && <div className="cine-flash" aria-hidden="true" />}
 
       <section className="cine-title" aria-live="polite">
         {beat >= 5 ? (
           <>
             <p className="gate-kicker">הפקה מיוחדת לבת המצווה של {HEROINE}</p>
-            <h1 className="gold-title cine-heading">התיבה הסודית<span> – 12 המפתחות למטמון</span></h1>
+            <h1 className="gold-title cine-heading">התיבה הסודית<span><span className="dw-sr-dash"> – </span>12 המפתחות למטמון</span></h1>
             <p className="cine-found">התיבה נמצאה. 12 מנעולים עדיין נעולים.<br />נדרשים 12 מפתחות כדי לחשוף את המטמון.</p>
             <button type="button" className={`gate-button cine-start ${launching ? "is-glowing" : ""}`} onClick={launch}>
               <span className="gate-play" aria-hidden="true">✦</span>
