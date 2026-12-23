@@ -17,6 +17,10 @@ const MOODS = {
   heart: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]], scale: [62, 66, 69, 71, 74, 78], beat: 0.8, pluck: 0.3, wind: 0.15, cutoff: 1400, heartbeat: true },
   lab: { chords: [[48, 55, 60, 64], [45, 52, 57, 64], [41, 48, 55, 60], [43, 50, 55, 62]], scale: [72, 74, 76, 79, 81, 84], beat: 0.5, pluck: 0.45, wind: 0.08, cutoff: 2400, glass: true },
   puzzle: { chords: [[50, 57, 62, 66], [52, 59, 64, 67], [47, 54, 59, 62], [45, 52, 57, 61]], scale: [62, 64, 66, 69, 71, 74], beat: 0.6, pluck: 0.42, wind: 0.05, cutoff: 2000, glass: true },
+  // the station through the hours: sunset warmer and slower, dusk in minor, night sparse with glassy stars
+  mapSunset: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [55, 62, 67, 71], [52, 59, 64, 67]], scale: [62, 64, 66, 69, 71, 74], beat: 0.62, pluck: 0.42, wind: 0.4, birds: true, cutoff: 1600 },
+  mapDusk: { chords: [[47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 60], [42, 49, 54, 57]], scale: [59, 62, 64, 66, 69, 71], beat: 0.72, pluck: 0.32, wind: 0.45, cutoff: 1250 },
+  mapNight: { chords: [[45, 52, 57, 61], [42, 49, 54, 57], [43, 50, 55, 59], [45, 52, 57, 64]], scale: [69, 73, 76, 78, 81, 85], beat: 0.85, pluck: 0.22, wind: 0.3, cutoff: 1050, glass: true },
   treasure: { chords: [[50, 57, 62, 66], [45, 52, 57, 61], [47, 54, 59, 62], [43, 50, 55, 59]], scale: [62, 66, 69, 71, 74, 78, 81], beat: 0.45, pluck: 0.6, wind: 0.1, cutoff: 2600 },
 };
 
@@ -138,7 +142,24 @@ class SoundEngine {
     lfo.connect(lfoGain).connect(band.frequency);
     this.windGain = ctx.createGain();
     this.windGain.gain.value = 0;
-    src.connect(band).connect(this.windGain).connect(this.musicBus);
+    // gusts swell on top of the steady wind
+    this.gustGain = ctx.createGain();
+    this.gustGain.gain.value = 1;
+    // the wind wanders slowly from ear to ear (where the browser can place sound in space)
+    let tail = this.gustGain;
+    if (ctx.createStereoPanner) {
+      this.windPan = ctx.createStereoPanner();
+      const panLfo = ctx.createOscillator();
+      const panDepth = ctx.createGain();
+      panLfo.frequency.value = 0.031;
+      panDepth.gain.value = 0.55;
+      panLfo.connect(panDepth).connect(this.windPan.pan);
+      panLfo.start();
+      this.gustGain.connect(this.windPan);
+      tail = this.windPan;
+    }
+    src.connect(band).connect(this.windGain).connect(this.gustGain);
+    tail.connect(this.musicBus);
     src.start();
     lfo.start();
   }
@@ -271,7 +292,7 @@ class SoundEngine {
   }
 
 
-  noiseBurst(t, dur, { type = "bandpass", from = 400, to = 3000, gain = 0.3, q = 1 } = {}) {
+  noiseBurst(t, dur, { type = "bandpass", from = 400, to = 3000, gain = 0.3, q = 1, pan = 0 } = {}) {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -284,7 +305,11 @@ class SoundEngine {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.4);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f).connect(g).connect(this.sfxBus);
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner();
+      p.pan.value = pan;
+      src.connect(f).connect(g).connect(p).connect(this.sfxBus);
+    } else src.connect(f).connect(g).connect(this.sfxBus);
     src.start(t, Math.random());
     src.stop(t + dur + 0.05);
   }
@@ -385,6 +410,13 @@ class SoundEngine {
         break;
       case "sand":
         this.noiseBurst(t, 2.2, { type: "bandpass", from: 900, to: 260, gain: 0.22, q: 0.6 });
+        break;
+      case "steps":
+        // footsteps in soft sand: a few muffled crunches, left and right
+        for (let i = 0; i < 5; i += 1) {
+          const at = t + i * 0.36 + Math.random() * 0.04;
+          this.noiseBurst(at, 0.2, { type: "lowpass", from: 1100, to: 260, gain: 0.16 - i * 0.012, q: 0.7, pan: i % 2 ? 0.22 : -0.22 });
+        }
         break;
       case "gust":
         this.noiseBurst(t, 2.6, { type: "bandpass", from: 220, to: 900, gain: 0.3, q: 0.5 });
@@ -490,6 +522,24 @@ class SoundEngine {
     osc.connect(g).connect(this.sfxBus);
     osc.start(t);
     osc.stop(t + 1.9);
+  }
+
+  // A gust of the desert wind: the wind swells and sweeps from the right ear to the left, the way the sand blows.
+  gust(strength = 1) {
+    if (!this.ctx || !this.gustGain) return;
+    const t = this.ctx.currentTime;
+    const g = this.gustGain.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(1 + Math.min(2, strength) * 0.9, t, 0.4);
+    g.setTargetAtTime(1, t + 1.3, 0.9);
+    if (this.windPan) {
+      const p = this.windPan.pan;
+      p.cancelScheduledValues(t);
+      p.setValueAtTime(p.value, t);
+      p.setTargetAtTime(0.35, t, 0.2);
+      p.setTargetAtTime(-0.35, t + 0.7, 0.6);
+      p.setTargetAtTime(0, t + 2.2, 1.2);
+    }
   }
 
   // A dramatic silence: the music and the wind fall away for a moment, then return slowly.

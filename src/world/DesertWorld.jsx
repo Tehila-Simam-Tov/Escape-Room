@@ -11,7 +11,8 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { onFrame, reducedMotion, isLow, onQuality } from "./loop.js";
 import { look, startLooking } from "./motion.js";
-import { SandField, SunRays, HeatFilter, FilmGrain } from "./Atmos.jsx";
+import { SandField, SunRays, HeatFilter, FilmGrain, onGust } from "./Atmos.jsx";
+import { sound } from "../audio.js";
 import { VW, VH, ridgePath, ridgeFacets, duneRow, ripples, pebbles } from "./terrain.js";
 import { grainUrl } from "./grain.js";
 import { resolveTime, mix, applyPalette, onSky, skyNow } from "./timeofday.js";
@@ -264,6 +265,8 @@ export function DesertWorld({ chest, time = "afternoon", tween, className = "", 
   const [sky, setSkyState] = useState(skyNow);
   useEffect(() => onSky(setSkyState), []);
   useParallax(ref);
+  // every gust you see is a gust you hear (only once sound is on, and only with the music on)
+  useEffect(() => onGust(() => sound.gust(1)), []);
   useDaylight(ref, sky ? sky.time : time, nightRef, sky ? sky.ms : tween);
   // heat shimmer only where the device can afford it, and never with reduced motion
   const [heat, setHeat] = useState(() => !reducedMotion() && !isLow());

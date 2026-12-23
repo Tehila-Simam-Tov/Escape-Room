@@ -543,6 +543,7 @@ function Gate({ onEnter }) {
     sound.init();
     stopNarration();
     sound.play("unlock");
+    sound.play("steps");
     skipped.current = true;
     setBeat(5);
     setLaunching(true);
@@ -1810,7 +1811,9 @@ function App() {
     let timer;
     if (state.screen === "intro") return undefined;
     if (state.screen === "map") {
-      sound.setMood("map");
+      // the music of the station follows the hour of the desert
+      const keys = Object.keys(state.completed).length;
+      sound.setMood(keys >= 12 ? "mapNight" : keys >= 9 ? "mapDusk" : keys >= 5 ? "mapSunset" : "map");
       sound.play("whoosh");
       stopNarration();
     }
@@ -1868,7 +1871,7 @@ function App() {
     }
     setState((current) => ({ ...current, questionByLock: { ...current.questionByLock, [id]: index + 1 } }));
   };
-  const backToMap = () => { stopNarration(); storm(() => setState((current) => ({ ...current, screen: "map" }))); };
+  const backToMap = () => { stopNarration(); storm(() => { sound.play("steps"); setState((current) => ({ ...current, screen: "map" })); }); };
   const setTeamName = (id, name) => setState((current) => ({ ...current, teamNames: { ...(current.teamNames || {}), [id]: name } }));
   // Entering a room through its gate (from the map, the chest or the reveal screen).
   const portalBusy = useRef(false);
