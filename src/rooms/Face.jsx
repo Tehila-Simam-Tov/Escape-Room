@@ -1,3 +1,4 @@
+
 import React, { useId } from "react";
 
 // A painted portrait of one boy (the same character in every picture), drawn in SVG with soft light and shade.
@@ -60,7 +61,7 @@ const MARKS = {
 function Eye({ id, x, y, side, ex, big }) {
   const w = big ? 26 : 20.5;
   const h = big ? 14 : 10.5;
-  const r = (big ? 13 : 9.6) * (ex.iris || 1);
+  const r = (big ? 14 : 10.8) * (ex.iris || 1);
   const outer = x - side * w; // outer corner
   const inner = x + side * w;
   const clip = `${id}-eye${side}`;
@@ -95,12 +96,21 @@ function Eye({ id, x, y, side, ex, big }) {
       <path d={`M${outer - side * 4} ${y - 2} Q${x - side * 3} ${y - top - 9} ${inner + side * 3} ${y - 4}`} stroke={SKIN_MID} strokeWidth="7" fill="none" opacity=".45" filter={`url(#${id}-soft)`} />
       <path d={`M${outer - side * 1} ${y - 4} Q${x - side * 4} ${y - top - 6} ${inner} ${y - 5}`} stroke={SKIN_DEEP} strokeWidth="1.5" fill="none" opacity=".55" />
       <g clipPath={`url(#${clip})`}>
-        <rect x={x - 30} y={y - 30} width="60" height="60" fill="#fbf6ef" />
+        <rect x={x - 30} y={y - 30} width="60" height="60" fill={`url(#${id}-sclera)`} />
         <circle cx={cx} cy={cy} r={r} fill={`url(#${id}-iris)`} />
-        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#2a170c" strokeWidth="1.4" opacity=".8" />
-        <circle cx={cx} cy={cy} r={r * 0.42} fill="#120a05" />
-        <circle cx={cx + r * 0.34} cy={cy - r * 0.38} r={r * 0.24} fill="#fff" opacity=".95" />
-        <circle cx={cx - r * 0.3} cy={cy + r * 0.32} r={r * 0.1} fill="#fff" opacity=".7" />
+        {/* iris fibres radiating from the pupil */}
+        {Array.from({ length: 18 }, (_, k) => {
+          const a = (k / 18) * Math.PI * 2;
+          return <path key={k} d={`M${cx + Math.cos(a) * r * 0.45} ${cy + Math.sin(a) * r * 0.45} L${cx + Math.cos(a) * r * 0.92} ${cy + Math.sin(a) * r * 0.92}`} stroke={k % 2 ? "#e9b56a" : "#4a2810"} strokeWidth=".7" opacity=".45" />;
+        })}
+        <circle cx={cx} cy={cy} r={r * 0.55} fill="none" stroke="#f4c77e" strokeWidth="1.2" opacity=".35" />
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="#1d0f06" strokeWidth="1.8" opacity=".85" />
+        <circle cx={cx} cy={cy} r={r * 0.4} fill="#0d0603" />
+        {/* reflections: a window of light, a second small glint and a sparkle */}
+        <ellipse cx={cx + r * 0.32} cy={cy - r * 0.36} rx={r * 0.27} ry={r * 0.22} fill="#fff" opacity=".97" />
+        <circle cx={cx - r * 0.34} cy={cy + r * 0.3} r={r * 0.11} fill="#fff" opacity=".8" />
+        <path d={`M${cx + r * 0.62} ${cy - r * 0.74} l${r * 0.07} ${r * 0.2} l${r * 0.2} ${r * 0.07} l${-r * 0.2} ${r * 0.07} l${-r * 0.07} ${r * 0.2} l${-r * 0.07} ${-r * 0.2} l${-r * 0.2} ${-r * 0.07} l${r * 0.2} ${-r * 0.07}Z`} fill="#fffbe8" opacity=".9" />
+        <path d={`M${cx - r} ${cy + r * 0.2} Q${cx} ${cy + r * 1.1} ${cx + r} ${cy + r * 0.2}`} stroke="#ffd79a" strokeWidth="1.4" fill="none" opacity=".35" />
         {/* shadow of the upper lid on the eyeball */}
         <path d={`M${x - 30} ${y - 30} L${x + 30} ${y - 30} L${x + 30} ${y - top * 0.55} Q${x} ${y - top * 0.2} ${x - 30} ${y - top * 0.55}Z`} fill="#6b4a36" opacity=".28" />
         {ex.wet && <path d={`M${outer} ${y + 2} Q${x} ${y + bottom - 1} ${inner} ${y + 1}`} stroke="#bfe3f2" strokeWidth="2" fill="none" opacity=".8" />}
@@ -186,10 +196,43 @@ export function Face({ feature, expression = "neutral", marked = true, className
           <stop offset=".55" stopColor={SKIN} />
           <stop offset="1" stopColor={SKIN_MID} />
         </radialGradient>
-        <radialGradient id={`${id}-iris`} cx="50%" cy="45%" r="55%">
-          <stop offset="0" stopColor="#c08a4e" />
-          <stop offset=".45" stopColor="#7a4a24" />
-          <stop offset="1" stopColor="#3a210f" />
+        <radialGradient id={`${id}-iris`} cx="50%" cy="58%" r="55%">
+          <stop offset="0" stopColor="#f0b25c" />
+          <stop offset=".38" stopColor="#a8642a" />
+          <stop offset=".75" stopColor="#5b3215" />
+          <stop offset="1" stopColor="#2a1608" />
+        </radialGradient>
+        <radialGradient id={`${id}-sclera`} cx="50%" cy="60%" r="60%">
+          <stop offset="0" stopColor="#fffdf8" />
+          <stop offset=".7" stopColor="#f5ece0" />
+          <stop offset="1" stopColor="#dcc7b2" />
+        </radialGradient>
+        <linearGradient id={`${id}-palace`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3a1f12" />
+          <stop offset=".5" stopColor="#6b3a1e" />
+          <stop offset="1" stopColor="#2a140a" />
+        </linearGradient>
+        <radialGradient id={`${id}-window`} cx="50%" cy="35%" r="70%">
+          <stop offset="0" stopColor="#fff6d8" />
+          <stop offset=".45" stopColor="#ffd27a" />
+          <stop offset="1" stopColor="#c27a2c" />
+        </radialGradient>
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff0b8" />
+          <stop offset=".35" stopColor="#e3b04f" />
+          <stop offset=".7" stopColor="#9a6a1f" />
+          <stop offset="1" stopColor="#f2cf7a" />
+        </linearGradient>
+        <linearGradient id={`${id}-velvet`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#2a0f2e" />
+          <stop offset=".3" stopColor="#5c2266" />
+          <stop offset=".55" stopColor="#7b3388" />
+          <stop offset="1" stopColor="#24092a" />
+        </linearGradient>
+        <radialGradient id={`${id}-warm`} cx="70%" cy="20%" r="90%">
+          <stop offset="0" stopColor="#ffd88a" stopOpacity=".35" />
+          <stop offset=".5" stopColor="#ffb75a" stopOpacity=".08" />
+          <stop offset="1" stopColor="#000" stopOpacity=".35" />
         </radialGradient>
         <linearGradient id={`${id}-hair`} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#5a3823" />
@@ -197,8 +240,9 @@ export function Face({ feature, expression = "neutral", marked = true, className
           <stop offset="1" stopColor="#24150c" />
         </linearGradient>
         <radialGradient id={`${id}-kippa`} cx="40%" cy="30%" r="80%">
-          <stop offset="0" stopColor="#3b3b52" />
-          <stop offset="1" stopColor="#0d0d16" />
+          <stop offset="0" stopColor="#4a3a7a" />
+          <stop offset=".6" stopColor="#1e1640" />
+          <stop offset="1" stopColor="#0b0818" />
         </radialGradient>
         <linearGradient id={`${id}-shirt`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#d9dbe0" />
@@ -211,9 +255,22 @@ export function Face({ feature, expression = "neutral", marked = true, className
         <clipPath id={`${id}-hairclip`}><path d={hairD} /></clipPath>
       </defs>
 
-      {/* studio backdrop with window light */}
-      <rect width="300" height="350" fill={`url(#${id}-bg)`} />
-      <ellipse cx="232" cy="70" rx="70" ry="52" fill="#fff8e6" opacity=".45" filter={`url(#${id}-blur)`} />
+      {/* a palace hall: arched window full of golden light, columns, and soft glowing lamps out of focus */}
+      <rect width="300" height="350" fill={`url(#${id}-palace)`} />
+      <g filter={`url(#${id}-soft)`}>
+        <path d="M190 260 L190 70 Q240 6 290 70 L290 260Z" fill={`url(#${id}-window)`} opacity=".9" />
+        <path d="M240 34 L240 260 M190 140 L290 140" stroke="#6b3a17" strokeWidth="5" opacity=".55" />
+        <path d="M10 260 L10 90 Q50 40 90 90 L90 260Z" fill={`url(#${id}-window)`} opacity=".35" />
+        <rect x="160" y="40" width="20" height="300" fill="#4a2512" opacity=".8" />
+        <rect x="100" y="40" width="16" height="300" fill="#4a2512" opacity=".6" />
+        <rect x="0" y="262" width="300" height="88" fill="#3a1c0c" opacity=".7" />
+      </g>
+      <g filter={`url(#${id}-blur)`}>
+        {[[28, 52, 13, .55], [72, 30, 9, .4], [268, 300, 16, .45], [24, 286, 11, .4], [212, 30, 8, .6], [132, 26, 7, .35]].map(([bx, by, br, bo], k) => (
+          <circle key={k} cx={bx} cy={by} r={br} fill="#ffe2a0" opacity={bo} />
+        ))}
+      </g>
+      <ellipse cx="236" cy="96" rx="80" ry="70" fill="#fff4cc" opacity=".35" filter={`url(#${id}-blur)`} />
 
       <g transform={ex.chinUp ? "rotate(-3 150 210) translate(0 -4)" : undefined}>
         {/* shoulders, shirt and collar */}
@@ -223,6 +280,11 @@ export function Face({ feature, expression = "neutral", marked = true, className
         <path d="M112 306 L150 330 L132 346 L104 318Z" fill="#fff" stroke="#c8ccd4" strokeWidth="1.5" />
         <path d="M188 306 L150 330 L168 346 L196 318Z" fill="#fff" stroke="#c8ccd4" strokeWidth="1.5" />
         <circle cx="150" cy="340" r="2.6" fill="#d5d8de" />
+        <path d="M24 390 L30 350 C 40 318 80 304 112 306 L136 350 L120 390Z" fill={`url(#${id}-velvet)`} />
+        <path d="M276 390 L270 350 C 260 318 220 304 188 306 L164 350 L180 390Z" fill={`url(#${id}-velvet)`} />
+        <path d="M112 306 L136 350 L120 390 M188 306 L164 350 L180 390" stroke={`url(#${id}-gold)`} strokeWidth="3" fill="none" />
+        <path d="M60 330 Q72 322 86 326" stroke="#c48bd0" strokeWidth="5" fill="none" opacity=".25" filter={`url(#${id}-soft)`} />
+        {[[128, 364], [172, 364]].map(([bx, by]) => <circle key={bx} cx={bx} cy={by} r="4.5" fill={`url(#${id}-gold)`} stroke="#6b4512" strokeWidth=".8" />)}
 
         {/* ears */}
         {[[sideL, 1], [sideR, -1]].map(([ex0, s]) => (
@@ -231,6 +293,9 @@ export function Face({ feature, expression = "neutral", marked = true, className
             <path d={`M${ex0 + s * 4} 192 q${-s * 9} 8 ${-s * 2} 26`} stroke={SKIN_DEEP} strokeWidth="2.5" fill="none" opacity=".7" />
           </g>
         ))}
+
+        {/* golden rim light from the window, glowing around the head */}
+        <path d={faceD} fill="none" stroke="#ffd27a" strokeWidth="10" opacity=".55" filter={`url(#${id}-blur)`} transform="translate(4 -2)" />
 
         {/* face with soft modelling */}
         <path d={faceD} fill={`url(#${id}-skin)`} />
@@ -241,6 +306,10 @@ export function Face({ feature, expression = "neutral", marked = true, className
           <ellipse cx="196" cy="228" rx="22" ry="13" fill="#ef9c8a" opacity={0.16 + (ex.blush || 0) * 0.4} filter={`url(#${id}-soft)`} />
           <ellipse cx="150" cy={top + 14} rx="90" ry="16" fill="#6b3f26" opacity=".35" filter={`url(#${id}-soft)`} />
           <ellipse cx="150" cy={chinY - 10} rx={chinW + 10} ry="8" fill="#fff" opacity=".16" filter={`url(#${id}-soft)`} />
+          {/* warm light on the window side of the face, glow on the cheekbones */}
+          <path d={faceD} fill="none" stroke="#ffcf86" strokeWidth="14" opacity=".35" filter={`url(#${id}-soft)`} transform="translate(-5 2)" />
+          <ellipse cx="200" cy="212" rx="16" ry="9" fill="#fff6e4" opacity=".28" filter={`url(#${id}-soft)`} />
+          <ellipse cx="102" cy="212" rx="14" ry="8" fill="#fff6e4" opacity=".14" filter={`url(#${id}-soft)`} />
         </g>
 
         {/* hair with strands, side curls and a kippah */}
@@ -253,6 +322,7 @@ export function Face({ feature, expression = "neutral", marked = true, className
             return <path key={i} d={`M${x0} 182 Q${x0 - bend * 0.4} ${top - 2} ${150 + bend * 0.5} ${hairTop - 4}`} stroke={i % 3 ? HAIR_LIGHT : "#1c0f07"} strokeWidth={i % 3 ? 1.2 : 1.6} opacity={i % 3 ? 0.45 : 0.5} />;
           })}
         </g>
+        <path d={`M${sideL + 30} ${top - 2} Q150 ${hairTop + 2} ${sideR - 26} ${top - 4}`} stroke="#d9a873" strokeWidth="7" fill="none" opacity=".35" filter={`url(#${id}-soft)`} />
         {/* fringe: soft locks over the hairline */}
         {[108, 122, 136, 150, 164, 178, 192].map((x, i) => (
           <path key={`fr${x}`} d={`M${x - 10} ${top + 6} Q${x - 2} ${top + 20 + (i % 2) * 5} ${x + 7} ${top + 8}Z`} fill={`url(#${id}-hair)`} />
@@ -269,7 +339,8 @@ export function Face({ feature, expression = "neutral", marked = true, className
           );
         })}
         <path d={`M102 ${hairTop + 12} Q150 ${hairTop - 28} 198 ${hairTop + 12} Q150 ${hairTop - 1} 102 ${hairTop + 12}Z`} fill={`url(#${id}-kippa)`} />
-        <path d={`M108 ${hairTop + 8} Q150 ${hairTop - 3} 192 ${hairTop + 8}`} stroke="#7d7da0" strokeWidth="1" fill="none" strokeDasharray="3 3" opacity=".7" />
+        <path d={`M108 ${hairTop + 8} Q150 ${hairTop - 3} 192 ${hairTop + 8}`} stroke={`url(#${id}-gold)`} strokeWidth="2" fill="none" strokeDasharray="5 3" opacity=".95" />
+        <path d={`M118 ${hairTop + 3} Q150 ${hairTop - 9} 182 ${hairTop + 3}`} stroke="#e8c26a" strokeWidth="1" fill="none" opacity=".6" />
         <ellipse cx="136" cy={hairTop - 6} rx="18" ry="4" fill="#fff" opacity=".12" />
 
         {/* brows */}
@@ -350,6 +421,8 @@ export function Face({ feature, expression = "neutral", marked = true, className
         {ex.puff && <path d="M184 262 q14 -5 22 3 q10 -7 19 1" stroke="#a9cfe0" strokeWidth="3" fill="none" strokeLinecap="round" />}
       </g>
 
+      {/* warm golden grade over the whole portrait */}
+      <rect width="300" height="350" fill={`url(#${id}-warm)`} style={{ mixBlendMode: "soft-light" }} />
       {/* frame vignette */}
       <rect width="300" height="350" fill="none" stroke="#2a1a10" strokeWidth="24" opacity=".18" filter={`url(#${id}-blur)`} />
 

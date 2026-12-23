@@ -29,6 +29,7 @@ import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
 import "./world.css";
+import "./immersive.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -615,15 +616,87 @@ function Prologue({ onDone }) {
   );
 }
 
-function Opening({ onStart }) {
-  const [name, setName] = useState("");
+// The expedition roster: an old parchment ledger. Each of the twelve rooms gets the name of the team
+// that will investigate it, written once here, so no one has to type at the door of a room.
+function TeamRoster({ teams, setTeams, onBack, onSubmit }) {
+  const filled = LOCKS.filter((lock) => (teams[lock.id] || "").trim()).length;
+  const set = (id, value) => setTeams((current) => ({ ...current, [id]: value.slice(0, 28) }));
+  const copyDown = () => {
+    let last = "";
+    setTeams((current) => Object.fromEntries(LOCKS.map((lock) => {
+      const v = (current[lock.id] || "").trim();
+      if (v) last = v;
+      return [lock.id, v || last];
+    })));
+    sound.play("write");
+  };
+  return (
+    <main className="screen screen-roster" dir="rtl" tabIndex="-1">
+      <form className="roster-scroll" onSubmit={onSubmit}>
+        <div className="roster-rod roster-rod-top" aria-hidden="true"><i /><i /></div>
+        <div className="roster-sheet">
+          <p className="roster-kicker">יומן המשלחת · מדבר יהודה</p>
+          <h1 className="roster-title">מגילת הצוותות</h1>
+          <p className="roster-lead">שנים עשר חדרים, שנים עשר מנעולים. רשמו מי תחקור כל חדר — והשם יחכה לצוות על דלת החדר.</p>
+          <div className="roster-seal" aria-hidden="true"><span>✦</span></div>
+          <ol className="roster-list">
+            {LOCKS.map((lock, i) => (
+              <li key={lock.id} className={`roster-row ${(teams[lock.id] || "").trim() ? "is-signed" : ""}`} style={{ animationDelay: `${300 + i * 70}ms` }}>
+                <span className="roster-num">{String(lock.id).padStart(2, "0")}</span>
+                <span className="roster-room"><b>{lock.virtue}</b><small>{lock.title}</small></span>
+                <input
+                  value={teams[lock.id] || ""}
+                  onChange={(event) => set(lock.id, event.target.value)}
+                  maxLength={28}
+                  autoComplete="off"
+                  placeholder="שם הצוות"
+                  aria-label={`שם הצוות שתחקור את חדר ${lock.id}: ${lock.virtue}`}
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="roster-foot">
+            <span className="roster-count">{filled} מתוך 12 חדרים נרשמו</span>
+            <button type="button" className="ghost-button roster-copy" onClick={copyDown} title="חדר ריק יקבל את שם הצוות שמעליו">↓ מילוי חדרים ריקים</button>
+          </div>
+          <div className="roster-actions">
+            <button type="submit" className="primary-button">יוצאות אל המדבר <span aria-hidden="true">←</span></button>
+            <button type="button" className="ghost-button" onClick={onBack}>חזרה</button>
+          </div>
+          <p className="roster-note">אפשר להשאיר שורה ריקה, ולתקן שמות גם אחר כך ביומן החקירה.</p>
+        </div>
+        <div className="roster-rod roster-rod-bottom" aria-hidden="true"><i /><i /></div>
+      </form>
+    </main>
+  );
+}
+
+// At the door of a room: a brass plate hanging on two chains, the team's name engraved in gold.
+function TeamCrest({ name, lockId }) {
+  if (!name) return null;
+  return (
+    <div className="team-crest" role="note" aria-label={`את חדר ${lockId} חוקרת: ${name}`}>
+      <span className="crest-chain crest-chain-r" aria-hidden="true" />
+      <span className="crest-chain crest-chain-l" aria-hidden="true" />
+      <div className="crest-plate">
+        <small>חוקרות את החדר הזה</small>
+        <strong aria-hidden="true">{[...name].map((ch, i) => <span key={i} style={{ animationDelay: `${1300 + i * 55}ms` }}>{ch === " " ? "\u00a0" : ch}</span>)}</strong>
+        <i className="crest-shine" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+function Opening({ onStart, savedTeams = {} }) {
   const [stage, setStage] = useState("gate");
+  const [teams, setTeams] = useState(() => Object.fromEntries(LOCKS.map((lock) => [lock.id, savedTeams[lock.id] || ""])));
 
   const submit = (event) => {
     event.preventDefault();
     stopNarration();
     sound.play("unlock");
-    onStart(name.trim() || "צוות החקירה");
+    const clean = Object.fromEntries(LOCKS.map((lock) => [lock.id, (teams[lock.id] || "").trim().slice(0, 28)]));
+    onStart(clean);
   };
 
   useEffect(() => {
@@ -635,6 +708,7 @@ function Opening({ onStart }) {
 
   if (stage === "gate") return <Gate onEnter={() => { sound.init(); sound.setMood("desert"); setStage("prologue"); }} />;
   if (stage === "prologue") return <Prologue onDone={() => setStage("title")} />;
+  if (stage === "roster") return <TeamRoster teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
 
   return (
     <main className="screen screen-intro" dir="rtl" tabIndex="-1">
@@ -654,11 +728,7 @@ function Opening({ onStart }) {
             <span className="message-mark" aria-hidden="true">❝</span>
             <p><strong>הקול מתוך התיבה</strong><br />״זוהו 12 מנעולים נעולים. כל מנעול שייפתח יחשוף אות אחת. רק מי שתאסוף את כולן תגלה מה אני שומרת.״</p>
           </div>
-          <form className="start-form" onSubmit={submit}>
-            <label htmlFor="investigator-name">שם הקבוצה <span>(לא חובה · בכל חדר אפשר לכתוב צוות אחר)</span></label>
-            <input id="investigator-name" value={name} onChange={(event) => setName(event.target.value)} maxLength={28} autoComplete="nickname" placeholder="איך לקרוא לצוות?" />
-            <button type="submit" className="primary-button">יוצאות אל המדבר <span aria-hidden="true">←</span></button>
-          </form>
+          <button type="button" className="primary-button roster-open" onClick={() => { sound.play("page"); setStage("roster"); }}>רושמות את הצוותות <span aria-hidden="true">←</span></button>
           <button type="button" className="ghost-button replay-prologue" onClick={() => setStage("prologue")}>↺ לצפות שוב בפתיח</button>
         </section>
         <div className="intro-illustration">
@@ -737,23 +807,6 @@ function TypeCase({ completed }) {
 // Inside a room, the header holds the name of the team investigating that room (each room its own team).
 const RoomTeam = createContext(null);
 
-function TeamNameField({ team, className = "", label = "צוות החקירה בחדר הזה" }) {
-  return (
-    <label className={`team-field ${className}`}>
-      <span>{label}</span>
-      <input
-        value={team.value}
-        onChange={(event) => team.onChange(event.target.value.slice(0, 28))}
-        onFocus={team.onFocus}
-        maxLength={28}
-        autoComplete="off"
-        placeholder="הקלידו את שם הצוות"
-        aria-label={`שם הצוות שחוקר את חדר ${team.lockId}`}
-      />
-    </label>
-  );
-}
-
 function ArchiveHeader({ name, completedCount, onMap }) {
   const team = useContext(RoomTeam);
   return (
@@ -762,7 +815,7 @@ function ArchiveHeader({ name, completedCount, onMap }) {
         <span className="wordmark-icon" aria-hidden="true">✦</span>
         <span><strong>התיבה הסודית</strong><small>12 המפתחות למטמון</small></span>
       </div>
-      <div className="header-status">{team ? <TeamNameField team={team} className="is-header" label={`חדר ${team.lockId}:`} /> : <span>{name || "צוות החקירה"}</span>}</div>
+      <div className="header-status">{team ? <span className="header-team"><small>חדר {team.lockId}</small><b>{team.value.trim() || "צוות החקירה"}</b></span> : <span>{name || "צוות החקירה"}</span>}</div>
       <div className="header-progress">
         <span>נפתחו <b>{completedCount}</b> · נותרו <b>{12 - completedCount}</b></span>
         {onMap && <button type="button" className="header-map" onClick={onMap}>אל התיבה</button>}
@@ -920,22 +973,33 @@ function RoomBriefing({ kicker, title, text, narration, photo, section = false, 
     return () => { alive = false; timers.forEach(window.clearTimeout); stopNarration(); };
   }, []);
 
+  // A lantern in the hand: the light follows the pointer and the room shifts gently, as if seen through a doorway.
+  const roomRef = useRef(null);
+  const onMove = (event) => {
+    const el = roomRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const x = (event.clientX - r.left) / r.width;
+    const y = (event.clientY - r.top) / r.height;
+    el.style.setProperty("--lx", `${(x * 100).toFixed(1)}%`);
+    el.style.setProperty("--ly", `${(y * 100).toFixed(1)}%`);
+    el.style.setProperty("--px", (x - 0.5).toFixed(3));
+    el.style.setProperty("--py", (y - 0.5).toFixed(3));
+  };
+
   return (
-    <div className={`room-briefing ${section ? "is-section" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
-      <div className="briefing-photo" style={{ backgroundImage: `url("${photo}")` }} aria-hidden="true" />
+    <div ref={roomRef} onPointerMove={onMove} className={`room-briefing ${section ? "is-section" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
+      <div className="briefing-depth" aria-hidden="true"><div className="briefing-photo" style={{ backgroundImage: `url("${photo}")` }} /></div>
       <div className="briefing-shade" aria-hidden="true" />
+      <div className="briefing-rays" aria-hidden="true"><i /><i /><i /><i /></div>
+      <div className="briefing-motes" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%`, animationDelay: `${-(i * 1.7) % 14}s`, animationDuration: `${11 + (i % 7) * 2}s` }} />)}</div>
+      <div className="briefing-lantern" aria-hidden="true" />
       <div className="briefing-copy">
         <p className="briefing-kicker">{kicker}</p>
         <h1 className="briefing-title">{title}</h1>
         <div className="briefing-rule" aria-hidden="true" />
         <p className="briefing-text">{text}</p>
-        {team && !section && (
-          <TeamNameField
-            className="is-door"
-            label="מי חוקרת את החדר הזה? שם הצוות:"
-            team={{ ...team, onFocus: () => { typing.current = true; }, onChange: (v) => { typing.current = true; team.onChange(v); } }}
-          />
-        )}
+        {team && !section && <TeamCrest name={team.value.trim()} lockId={team.lockId} />}
         <div className="briefing-foot">
           {phase === "speaking" && (
             <>
@@ -1557,7 +1621,7 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [state.screen, state.activeLockId]);
 
-  const start = (name) => setState((current) => ({ ...current, name, started: true, screen: "map" }));
+  const start = (teams) => setState((current) => ({ ...current, name: "צוות החקירה", teamNames: { ...(current.teamNames || {}), ...teams }, started: true, screen: "map" }));
   const openLock = (id) => setState((current) => {
     const canOpen = current.completed[id] || id <= current.unlockedThrough;
     return canOpen ? { ...current, activeLockId: id, screen: "room" } : current;
@@ -1653,7 +1717,7 @@ function App() {
     </>
   );
 
-  if (state.screen === "intro") return withStorageNotice(<Opening onStart={start} />);
+  if (state.screen === "intro") return withStorageNotice(<Opening onStart={start} savedTeams={state.teamNames || {}} />);
   if (state.screen === "map") return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
   if (state.screen === "room" && activeLock) return withStorageNotice(
     <RoomTeam.Provider value={{ lockId: activeLock.id, value: state.teamNames?.[activeLock.id] || "", onChange: (v) => setTeamName(activeLock.id, v) }}>
