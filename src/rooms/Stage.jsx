@@ -166,7 +166,8 @@ export function TrioStage({ question, onDone }) {
         {m.photos.map((src, i) => (
           <figure className="trio-photo" key={`${src}-${i}`} style={{ "--i": i, "--tilt": `${[-3, 1.5, -1][i]}deg` }}>
             <span className="trio-tape" aria-hidden="true" />
-            <img src={src} alt={shown ? m.names[i] : `תמונת ילדות ${i + 1}`} />
+            <img src={src} alt={shown ? m.names[i] : `תמונת ילדות ${i + 1}`} onError={(event) => { event.currentTarget.classList.add("is-missing"); }} />
+            {m.pending?.[i] && <span className="gm-pending-tag">ממתין להחלפה</span>}
             <figcaption className={shown ? "is-on" : ""}>{shown ? m.names[i] : "?"}</figcaption>
           </figure>
         ))}
@@ -207,6 +208,7 @@ function VoiceStage({ m, solved, onPlayed }) {
     <div className={`tape-player ${playing ? "is-playing" : ""} ${solved ? "is-open" : ""}`}>
       <div className="tape-cassette" aria-hidden="true">
         <span className="tape-label">{m.label} · מזל טוב!</span>
+        {m.isPlaceholder && <span className="gm-pending-tag">הקלטת הדמיה · ממתינה להחלפה</span>}
         <span className="tape-reel" /><span className="tape-reel" />
         <span className="tape-window" />
       </div>
@@ -215,7 +217,7 @@ function VoiceStage({ m, solved, onPlayed }) {
         {!playing && <button type="button" className="primary-button" onClick={play}>▶ {solved ? "השמעה חוזרת" : "השמעת ההקלטה"}</button>}
         {playing && <button type="button" className="ghost-button" onClick={() => { stop(); onPlayed?.(); }}>■ עצירה</button>}
       </div>
-      {error && <p className="melody-error">קובץ ההקלטה לא נמצא בתיקייה public/rooms/voices.</p>}
+      {error && <p className="melody-error">קובץ ההקלטה לא נמצא. אפשר להגדיר קישור להקלטה בפאנל מנהל המשחק (Ctrl+Shift+M).</p>}
     </div>
   );
 }
@@ -282,13 +284,13 @@ function MelodyStage({ m, solved, onPlayed }) {
     if (!audio.current) audio.current = new Audio(m.src);
     const a = audio.current;
     a.currentTime = m.start || 0;
-    a.onerror = () => { setError(true); stop(); };
+    a.onerror = () => { setError(true); stop(); onPlayed?.(); };
     sound.duckMusic(true, 0.08);
     a.play().then(() => {
       setPlaying(true);
       setError(false);
       timer.current = window.setTimeout(() => { stop(); onPlayed?.(); }, (m.seconds || 10) * 1000);
-    }).catch(() => { setError(true); stop(); });
+    }).catch(() => { setError(true); stop(); onPlayed?.(); });
   };
   return (
     <div className={`music-box ${playing ? "is-playing" : ""} ${solved ? "is-open" : ""}`}>

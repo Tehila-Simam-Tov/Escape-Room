@@ -2,6 +2,7 @@
 // Change a picture by replacing its file in public/rooms/…, or by changing `src` here.
 import credits from "./credits.json";
 import { SONGS } from "./songs.js";
+import { recordings, triplets, VOICE_PEOPLE } from "../media-manifest.js";
 
 const R = (path) => `${import.meta.env.BASE_URL}rooms/${path}`;
 const credit = (key) => credits[key] || null;
@@ -108,7 +109,8 @@ const FEELINGS = [
   media: { type: "face", expression },
   prompt: "מה כנראה מרגיש הילד שבתמונה?",
   hint: "רמז: הביטו בעיניים, בגבות ובפה.",
-  reveal: `${feeling}. ובכל זאת, הבעה היא רק רמז. כדי לדעת באמת, שואלים בעדינות ומקשיבים.`,
+  reveal: `${feeling}.`,
+  banner: "הבעה היא רק רמז. כדי לדעת באמת, שואלים בעדינות ומקשיבים.",
   ...pick(feeling, wrong, (i + 1) % 3),
 }));
 
@@ -230,25 +232,13 @@ const MELODIES = SONGS.filter((song) => song.title).map((song, i) => ({
 }));
 
 // ---------------------------------------------------------------- room 5, activity 1: who is wishing mazal tov?
-// The files in public/rooms/voices/ are simulations. To use the real recordings, replace voice-01.mp3 … voice-10.mp3
-// with files of the same names, and set `who` here to the person who really speaks in each one.
-export const VOICE_PEOPLE = ["אבא", "אמא", "אחות"];
-const VOICES = [
-  { file: "voice-01.mp3", who: "אמא" },
-  { file: "voice-02.mp3", who: "אבא" },
-  { file: "voice-03.mp3", who: "אחות" },
-  { file: "voice-04.mp3", who: "אבא" },
-  { file: "voice-05.mp3", who: "אמא" },
-  { file: "voice-06.mp3", who: "אחות" },
-  { file: "voice-07.mp3", who: "אבא" },
-  { file: "voice-08.mp3", who: "אמא" },
-  { file: "voice-09.mp3", who: "אחות" },
-  { file: "voice-10.mp3", who: "אבא" },
-];
-const VOICE_QUESTIONS = VOICES.map((v, i) => ({
+// The recordings come from MEDIA_MANIFEST.recordings (src/media-manifest.js): replace the simulation files in
+// public/rooms/voices/ with the real recordings, or set their links in the game master drawer (Ctrl+Shift+M).
+export { VOICE_PEOPLE };
+const VOICE_QUESTIONS = recordings.map((v, i) => ({
   section: "voices",
   sectionTitle: "מי מאחל מזל טוב?",
-  media: { type: "voice", src: R(`voices/${v.file}`), label: `הקלטה ${i + 1}` },
+  media: { type: "voice", src: v.src, label: `הקלטה ${i + 1}`, isPlaceholder: v.isPlaceholder },
   prompt: "מי מאחל/ת לבת המצווה מזל טוב בהקלטה?",
   hint: "רמז: השמיעו שוב והקשיבו לגובה הקול ולמילים.",
   reveal: `נכון! זו הייתה ${v.who}.`,
@@ -276,22 +266,13 @@ const REVERSED_QUESTIONS = REVERSED.map((song, i) => ({
 }));
 
 // ---------------------------------------------------------------- room 10: who is the trio? (childhood pictures)
-// Each question shows 3 pictures at once. The pictures in public/rooms/trios/ are temporary:
-// replace trio-01-1.svg … trio-10-3.svg with real pictures (any name, also .jpg), change `photos` below,
-// and write the real names in `names`.
-const TRIOS = Array.from({ length: 10 }, (_, i) => {
-  const n = String(i + 1).padStart(2, "0");
-  return {
-    photos: [1, 2, 3].map((k) => `trios/trio-${n}-${k}.svg`),
-    names: [`שם ${i * 3 + 1}`, `שם ${i * 3 + 2}`, `שם ${i * 3 + 3}`],
-    note: "",
-  };
-});
-const TRIO_QUESTIONS = TRIOS.map((trio, i) => ({
+// Each question shows 3 pictures at once. They come from MEDIA_MANIFEST.triplets (src/media-manifest.js):
+// photoSlots[3] are the pictures and realName[3] the names; both can also be set in the game master drawer.
+const TRIO_QUESTIONS = triplets.map((trio, i) => ({
   section: "trios",
   sectionTitle: "מי השלישייה?",
   oral: true,
-  media: { type: "trio", photos: trio.photos.map((p) => R(p)), names: trio.names, note: trio.note, number: i + 1 },
+  media: { type: "trio", photos: trio.photoSlots, names: trio.realName, pending: trio.pending, note: trio.note, number: i + 1 },
   prompt: "שלוש תמונות מהילדות. מי השלישייה שיושבת איתנו בקהל?",
 }));
 

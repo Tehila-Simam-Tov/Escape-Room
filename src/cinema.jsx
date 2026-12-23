@@ -85,10 +85,36 @@ export function Particles({ mode = "dust", count = 60 }) {
       color: palette[Math.floor(Math.random() * palette.length)],
     }));
     const still = reducedMotion();
+    // The dust answers the hand: particles near the pointer (or a finger) drift gently away from it.
+    const pointer = { x: -1, y: -1, active: false };
+    const onPointer = (event) => {
+      const r = canvas.getBoundingClientRect();
+      pointer.x = (event.clientX - r.left) / Math.max(1, r.width);
+      pointer.y = (event.clientY - r.top) / Math.max(1, r.height);
+      pointer.active = true;
+    };
+    const onLeave = () => { pointer.active = false; };
+    if (!still) {
+      window.addEventListener("pointermove", onPointer, { passive: true });
+      window.addEventListener("pointerdown", onPointer, { passive: true });
+      document.addEventListener("pointerleave", onLeave);
+    }
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
+      const aspect = width / Math.max(1, height);
       parts.forEach((p) => {
         if (!still) {
+          if (pointer.active && mode !== "stars") {
+            const dx = (p.x - pointer.x) * aspect;
+            const dy = p.y - pointer.y;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 0.018 && d2 > 0.000001) {
+              const push = (0.018 - d2) / 0.018 * 0.0045;
+              const d = Math.sqrt(d2);
+              p.x += (dx / d) * push / aspect;
+              p.y += (dy / d) * push;
+            }
+          }
           p.phase += p.speed;
           if (mode !== "stars") {
             p.x += p.vx + Math.sin(p.phase * 0.7) * 0.0004;
@@ -118,6 +144,9 @@ export function Particles({ mode = "dust", count = 60 }) {
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("pointerleave", onLeave);
     };
   }, [mode, count]);
   return <canvas className={`particles particles-${mode}`} ref={canvasRef} aria-hidden="true" />;

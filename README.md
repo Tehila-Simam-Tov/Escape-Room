@@ -24,9 +24,11 @@
 The final password is:
 
 ```text
-A Good Heart Opens Everything
-לב טוב פותח הכל
+Love Is a Treasure
+האהבה היא אוצר
 ```
+
+The twelve letters revealed by the twelve locks, in order, are ה א ה ב ה ה י א א ו צ ר. On the final screen they are arranged (by tapping or dragging) into the sentence above.
 
 The project combines React, Vite, Three.js, original CSS 3D artwork, Web Audio synthesis, pre-recorded Hebrew narration, responsive interaction, image-based puzzles, biblical content, character education, and persistent browser storage into one polished, completely client-side experience.
 

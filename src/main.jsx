@@ -3,20 +3,6 @@ import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration } from "./audio.js";
 import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
-import room01 from "../img/pictures-extra_image2.png";
-import room02 from "../img/pictures-extra_image3.png";
-import room03 from "../img/pictures-extra_image5.png";
-import room04 from "../img/pictures_image9.png";
-import room05 from "../img/escape-room_image2.png";
-import room06 from "../img/pictures_image16.png";
-import room07 from "../img/escape-room_image25.png";
-import room08 from "../img/pictures_image7.png";
-import room09 from "../img/pictures_image11.png";
-import room10 from "../img/pictures_image15.png";
-import stationImage from "../img/pictures_image1.png";
-import scrollImage from "../img/pictures_image6.png";
-import room11 from "../img/escape-room_image20.png";
-import room12 from "../img/pictures_image22.png";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES } from "./rooms/narration-lines.js";
 import { Stage, IllusionStage, TrioStage } from "./rooms/Stage.jsx";
@@ -25,21 +11,33 @@ import { RapidGame } from "./rooms/RapidGame.jsx";
 import { Crossword } from "./rooms/Crossword.jsx";
 import { ThemedStage, THEMED_ROOMS } from "./rooms/ThemedStage.jsx";
 import { Chest3D } from "./Chest3D.jsx";
+import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
+import { loadOverrides } from "./overrides.js";
+import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
 import "./world.css";
 import "./immersive.css";
+import "./design-system.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
-const EVIDENCE_IMAGES = [room01, room02, room03, room04, room05, room06, room07, room08, room09, room10, room11, room12];
+// Every picture comes from the central MEDIA_MANIFEST (src/media-manifest.js).
+const EVIDENCE_IMAGES = Array.from({ length: 12 }, (_, i) => MEDIA_MANIFEST.rooms[i + 1].src);
+const ROOM_FALLBACK = (id) => MEDIA_MANIFEST.rooms[id]?.fallbackGradient || "#16100B";
+const stationImage = MEDIA_MANIFEST.hub.src;
+const scrollImage = MEDIA_MANIFEST.finale.src;
+// Narration texts the game master replaced (read once when the app loads).
+const NARRATION_OVERRIDES = loadOverrides().narration;
 
 function roomBackground(lockId) {
-  return { "--room-scene": `url("${EVIDENCE_IMAGES[lockId - 1]}")` };
+  return { "--room-scene": `url("${EVIDENCE_IMAGES[lockId - 1]}")`, ...roomPaletteStyle(lockId) };
 }
 
 const HEROINE = "תמר";
+// The placeholder shown instead of a picture that is missing.
+const MISSING_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2016"/><stop offset="1" stop-color="#0E0A08"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><rect x="14" y="14" width="372" height="272" fill="none" stroke="#B88432" stroke-width="2" rx="8"/><text x="200" y="165" text-anchor="middle" font-size="56" fill="#DDA94B">✦</text></svg>')}`;
 
 const PROLOGUE = [
   {
@@ -373,10 +371,14 @@ LOCKS.forEach((lock) => {
 });
 
 function roomOpening(lock) {
+  const custom = NARRATION_OVERRIDES[lock.id]?.trim();
+  if (custom) return custom;
   return (ROOM_CONTENT[lock.id] && ROOM_OPENINGS[lock.id]) || `${lock.virtue}. ${STORY[lock.id]?.chapter || ""} ${lock.intro}`;
 }
 // What the briefing shows on screen: the same words the narrator says, without the virtue prefix (it is in the kicker).
 function roomBriefingText(lock) {
+  const custom = NARRATION_OVERRIDES[lock.id]?.trim();
+  if (custom) return custom;
   if (ROOM_CONTENT[lock.id] && ROOM_OPENINGS[lock.id]) return ROOM_OPENINGS[lock.id];
   return [STORY[lock.id]?.chapter, lock.intro].filter(Boolean).join(" ");
 }
@@ -471,7 +473,7 @@ function readSavedState() {
   }
 }
 
-const PROLOGUE_SFX = ["reveal", "whoosh", "swell", "chest", "rumble"];
+const PROLOGUE_SFX = ["goldBell", "whoosh", "swell", "chest", "rumble"];
 
 // The opening shot: a wide desert, the camera moves down to an old dig, the wind uncovers a closed chest,
 // a ray of sun catches its metal and the engraved mark 12 appears. Every narrated line has its matching picture and sound.
@@ -489,6 +491,8 @@ function Gate({ onEnter }) {
   const [beat, setBeat] = useState(0);
   const [launching, setLaunching] = useState(false);
   const [withSound, setWithSound] = useState(false);
+  // Browsers block sound until the first tap: the entrance asks for it with one clear button.
+  const [askAudio, setAskAudio] = useState(true);
 
   useEffect(() => {
     let alive = true;
@@ -514,6 +518,7 @@ function Gate({ onEnter }) {
     setRun((r) => r + 1);
   };
   const skip = () => { stopNarration(); setBeat(5); };
+  useSkipNarration(skip);
   const launch = () => {
     if (launching) return;
     sound.init();
@@ -561,7 +566,19 @@ function Gate({ onEnter }) {
           <p className="cine-caption" key={beat}>{GATE_CAPTIONS[beat]}</p>
         )}
       </section>
-      {!launching && (
+      {askAudio && !launching && (
+        <div className="audio-gate" role="dialog" aria-modal="true" aria-labelledby="audio-gate-title">
+          <div className="audio-gate-card">
+            <h2 id="audio-gate-title">התיבה הסודית</h2>
+            <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
+            <button type="button" className="primary-button" autoFocus onClick={() => { setAskAudio(false); playWithSound(); }}>
+              <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
+            </button>
+            <button type="button" className="text-button" onClick={() => { sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
+          </div>
+        </div>
+      )}
+      {!launching && !askAudio && (
         <div className="cine-chips">
           {!withSound && <button type="button" className="ghost-button" onClick={playWithSound}>🔊 צפייה עם צליל וקריינות</button>}
           {beat < 5 && <button type="button" className="ghost-button" onClick={skip}>דלגו ⏭</button>}
@@ -579,6 +596,7 @@ function Prologue({ onDone }) {
     stopNarration();
     if (isLast) { sound.play("whoosh"); onDone(); } else setIndex((current) => current + 1);
   };
+  useSkipNarration(next);
 
   useEffect(() => {
     let alive = true;
@@ -603,7 +621,7 @@ function Prologue({ onDone }) {
       <section className="prologue-scene" key={index} aria-live="polite">
         <p className="prologue-time">{scene.time}</p>
         <h1 className="gold-title">{scene.title}</h1>
-        <p className="prologue-text">{scene.text}</p>
+        <CaptionedText className="prologue-text" text={scene.text} />
       </section>
       <div className="prologue-controls" onClick={(event) => event.stopPropagation()}>
         <div className="prologue-dots" aria-label={`סצנה ${index + 1} מתוך ${PROLOGUE.length}`}>
@@ -940,7 +958,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
 // The sound each room makes as it appears (archive pages, the mechanism, the recorder...).
 const ROOM_SOUNDS = { 1: "focus", 2: "page", 3: "glint", 4: "mechanism", 5: "static", 6: "page", 7: "page", 8: "write", 9: "coin", 10: "glint", 11: "page", 12: "swell" };
 
-function RoomBriefing({ kicker, title, text, narration, photo, section = false, sfx, onDone }) {
+function RoomBriefing({ kicker, title, text, narration, photo, fallback, section = false, sfx, onDone }) {
   const [phase, setPhase] = useState("speaking");
   const team = useContext(RoomTeam);
   const typing = useRef(false);
@@ -955,6 +973,7 @@ function RoomBriefing({ kicker, title, text, narration, photo, section = false, 
     setPhase("leaving");
     window.setTimeout(leave, 900);
   };
+  useSkipNarration(finish);
 
   useEffect(() => {
     let alive = true;
@@ -989,7 +1008,7 @@ function RoomBriefing({ kicker, title, text, narration, photo, section = false, 
 
   return (
     <div ref={roomRef} onPointerMove={onMove} className={`room-briefing ${section ? "is-section" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
-      <div className="briefing-depth" aria-hidden="true"><div className="briefing-photo" style={{ backgroundImage: `url("${photo}")` }} /></div>
+      <div className="briefing-depth" aria-hidden="true"><div className="briefing-photo" style={{ backgroundImage: backdrop(photo, fallback || "linear-gradient(#16100B, #090705)") }} /></div>
       <div className="briefing-shade" aria-hidden="true" />
       <div className="briefing-rays" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="briefing-motes" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%`, animationDelay: `${-(i * 1.7) % 14}s`, animationDuration: `${11 + (i % 7) * 2}s` }} />)}</div>
@@ -998,7 +1017,7 @@ function RoomBriefing({ kicker, title, text, narration, photo, section = false, 
         <p className="briefing-kicker">{kicker}</p>
         <h1 className="briefing-title">{title}</h1>
         <div className="briefing-rule" aria-hidden="true" />
-        <p className="briefing-text">{text}</p>
+        <CaptionedText className="briefing-text" text={text} />
         {team && !section && <TeamCrest name={team.value.trim()} lockId={team.lockId} />}
         <div className="briefing-foot">
           {phase === "speaking" && (
@@ -1029,6 +1048,7 @@ function RoomScreen({ state, lock, onMap, onAnswer }) {
         text={roomBriefingText(lock)}
         narration={roomOpening(lock)}
         photo={EVIDENCE_IMAGES[lock.id - 1]}
+        fallback={ROOM_FALLBACK(lock.id)}
         sfx={ROOM_SOUNDS[lock.id]}
         onDone={() => setBriefed(true)}
       />
@@ -1219,6 +1239,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         title={question.sectionTitle || lock.title}
         text={SECTION_LINES[section]}
         photo={EVIDENCE_IMAGES[lock.id - 1]}
+        fallback={ROOM_FALLBACK(lock.id)}
         onDone={() => setBriefedAt(questionIndex)}
       />
     );
@@ -1274,6 +1295,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
             </div>
           )}
           <h2 id="question-title">{question.prompt}</h2>
+          {question.banner && <p className="parchment-banner listening-banner">{question.banner}</p>}
           {question.oral && <p className="oral-note">{question.media?.type === "trio" ? "מנחשות בקול מי בתמונות, ואז לוחצות על „גלו מי השלישייה”." : "אומרות בקול שתי אפשרויות, ואז לוחצות על „גלו את הפתרון”."}</p>}
           {LISTEN_FIRST.includes(question.media?.type) && !heard && <p className="oral-note">לחצו על „השמעה” והקשיבו. אפשרויות התשובה יופיעו אחרי ההשמעה.</p>}
           {!question.oral && (!LISTEN_FIRST.includes(question.media?.type) || heard) && <div className={`answer-list ${question.media?.type === "voice" ? "answer-people" : ""}`}>
@@ -1304,6 +1326,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
             <p className={`answer-feedback ${isCorrect ? "feedback-success" : "feedback-retry"}`} role="status" aria-live="polite">
               {isCorrect ? (isZoomCase ? "נכון. הפרטים הקטנים מחברים את העדות." : "נכון. הרמז הובן.") : "לא בדיוק. הביטו שוב בפרטים ונסו אפשרות אחרת."}
               {isCorrect && question.explain && <><br /><small className="rule-source">{question.explain}</small></>}
+              {isCorrect && lock.id === 3 && <span className="conclusion-seal">הבעה היא רמז, לא אבחנה</span>}
             </p>
           )}
           {isCorrect && (
@@ -1363,7 +1386,7 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
     sound.play(moment.sfx);
     moment.lines.forEach((_, i) => at(400 + i * step, () => setLine(i + 1)));
     const t = 400 + moment.lines.length * step;
-    at(t, () => { setPhase(1); sound.play("unlock"); });
+    at(t, () => { setPhase(1); sound.play("unlock"); sound.play("lockChord"); });
     at(t + (quick ? 50 : 1600), () => {
       const k = plateRef.current?.getBoundingClientRect();
       const g = slotRef.current?.getBoundingClientRect();
@@ -1377,8 +1400,8 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
   }, [lock.id]);
 
   return (
-    <main className={`screen screen-reveal unlock-room unlock-${lock.id} reveal-phase-${phase}`} dir="rtl" tabIndex="-1" style={gateStyle(lock.id)}>
-      <div className="unlock-photo" style={{ backgroundImage: `url("${EVIDENCE_IMAGES[lock.id - 1]}")` }} aria-hidden="true" />
+    <main className={`screen screen-reveal unlock-room unlock-${lock.id} reveal-phase-${phase}`} dir="rtl" tabIndex="-1" style={{ ...gateStyle(lock.id), ...roomPaletteStyle(lock.id) }}>
+      <div className="unlock-photo" style={{ backgroundImage: backdrop(EVIDENCE_IMAGES[lock.id - 1], ROOM_FALLBACK(lock.id)) }} aria-hidden="true" />
       <div className="unlock-shade" aria-hidden="true" />
       <div className="reveal-strip" aria-label="לוח האותיות">
         {LOCKS.map((item) => {
@@ -1422,14 +1445,110 @@ function Portal({ portal }) {
   return <div className="portal-fade" aria-hidden="true" />;
 }
 
+// The final code: the twelve brass letters are laid out of order; tap (or drag) each one into its place
+// to build the sentence. Typing the code is still possible, under "להקליד את הקוד".
+const TILE_ORDER = [7, 2, 10, 0, 5, 11, 3, 8, 1, 9, 4, 6];
+const SECRET_PLAIN = SECRET.normalize("NFC").replace(/\s/g, "");
+
+function LetterArranger({ letters, onSolved }) {
+  const [slots, setSlots] = useState(() => Array(letters.length).fill(null));
+  const [status, setStatus] = useState("");
+  const [drag, setDrag] = useState(null);
+  const used = new Set(slots.filter((v) => v !== null));
+  const word = slots.map((v) => (v === null ? "" : letters[v])).join("");
+
+  useEffect(() => {
+    if (slots.some((v) => v === null)) { setStatus(""); return undefined; }
+    if (word === SECRET_PLAIN) {
+      setStatus("solved");
+      sound.play("lockChord");
+      const t = window.setTimeout(onSolved, 1300);
+      return () => window.clearTimeout(t);
+    }
+    setStatus("wrong");
+    sound.play("wrong");
+    return undefined;
+  }, [slots]);
+
+  const place = (tile, at = null) => {
+    if (status === "solved") return;
+    setSlots((current) => {
+      const next = current.map((v) => (v === tile ? null : v));
+      const target = at ?? next.findIndex((v) => v === null);
+      if (target < 0) return current;
+      next[target] = tile;
+      return next;
+    });
+    sound.play("click");
+  };
+  const lift = (at) => {
+    if (status === "solved" || slots[at] === null) return;
+    setSlots((current) => current.map((v, i) => (i === at ? null : v)));
+  };
+
+  let n = -1;
+  return (
+    <div className={`arranger is-${status || "building"}`}>
+      <div className="arranger-slots" aria-label="המשפט הסודי">
+        {SECRET_WORDS.map((len, w) => (
+          <div className="arranger-word" key={w}>
+            {Array.from({ length: len }, () => {
+              n += 1;
+              const at = n;
+              const tile = slots[at];
+              return (
+                <button
+                  type="button"
+                  key={at}
+                  className={`arranger-slot ${tile !== null ? "is-filled" : ""}`}
+                  onClick={() => lift(at)}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDrop={(event) => { event.preventDefault(); if (drag !== null) place(drag, at); setDrag(null); }}
+                  aria-label={tile !== null ? `מקום ${at + 1}: ${letters[tile]}. לחיצה מחזירה את האות` : `מקום ${at + 1}: ריק`}
+                >
+                  {tile !== null ? <b>{letters[tile]}</b> : <i aria-hidden="true" />}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      <div className="arranger-tray" aria-label="האותיות שנאספו">
+        {TILE_ORDER.filter((i) => i < letters.length).map((tile) => (
+          <button
+            type="button"
+            key={tile}
+            className={`arranger-tile ${used.has(tile) ? "is-used" : ""}`}
+            disabled={used.has(tile) || status === "solved"}
+            draggable={!used.has(tile)}
+            onDragStart={() => setDrag(tile)}
+            onDragEnd={() => setDrag(null)}
+            onClick={() => place(tile)}
+            aria-label={`האות ${letters[tile]}`}
+          >
+            <b>{letters[tile]}</b>
+          </button>
+        ))}
+      </div>
+      <p className="arranger-status" role="status" aria-live="polite">
+        {status === "solved" ? "המשפט שלם. התיבה נפתחת…" : status === "wrong" ? "האותיות לא מסתדרות למשפט. לחצו על אות כדי להחזיר אותה, ונסו סדר אחר." : "לחצו על אות (או גררו אותה) כדי להניח אותה במקום הבא."}
+      </p>
+      {slots.some((v) => v !== null) && status !== "solved" && (
+        <button type="button" className="ghost-button arranger-clear" onClick={() => setSlots(Array(letters.length).fill(null))}>↺ מתחילות מחדש</button>
+      )}
+    </div>
+  );
+}
+
 function PasswordScreen({ state, onBack, onOpenChest }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const letters = LOCKS.map((lock) => state.completed[lock.id] || lock.letter);
 
   const submit = (event) => {
     event.preventDefault();
     const normalized = password.normalize("NFC").replace(/\s/g, "");
-    if (normalized === SECRET.normalize("NFC").replace(/\s/g, "")) {
+    if (normalized === SECRET_PLAIN) {
       setError("");
       onOpenChest();
       return;
@@ -1445,14 +1564,17 @@ function PasswordScreen({ state, onBack, onOpenChest }) {
         <div className="password-seal" aria-hidden="true">⚿</div>
         <p className="eyebrow">כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה.</p>
         <h1>מהו הקוד לתיבה?</h1>
-        <p className="password-copy">כל שנים עשר המנעולים זוהרים. התיבה מחכה למילה אחת אחרונה — הקלידו את האותיות לפי הסדר שבו נחשפו.</p>
-        <ProgressBoard completed={state.completed} />
-        <form className="password-form" onSubmit={submit}>
-          <label htmlFor="treasure-password">הקוד הסודי</label>
-          <input id="treasure-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} autoComplete="off" autoCapitalize="off" spellCheck="false" aria-describedby={error ? "password-error" : undefined} placeholder="אפשר להקליד גם עם רווחים" />
-          {error && <p className="password-error" id="password-error" role="alert">{error}</p>}
-          <button type="submit" className="primary-button">מנסים לפתוח <span aria-hidden="true">←</span></button>
-        </form>
+        <p className="password-copy">כל שנים עשר המנעולים זוהרים. סדרו את 12 האותיות שאספתן למשפט אחד — שלוש מילים — והתיבה תיפתח.</p>
+        <LetterArranger letters={letters} onSolved={onOpenChest} />
+        <details className="password-typed">
+          <summary>להקליד את הקוד</summary>
+          <form className="password-form" onSubmit={submit}>
+            <label htmlFor="treasure-password">הקוד הסודי</label>
+            <input id="treasure-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} autoComplete="off" autoCapitalize="off" spellCheck="false" aria-describedby={error ? "password-error" : undefined} placeholder="אפשר להקליד גם עם רווחים" />
+            {error && <p className="password-error" id="password-error" role="alert">{error}</p>}
+            <button type="submit" className="primary-button">מנסים לפתוח <span aria-hidden="true">←</span></button>
+          </form>
+        </details>
         <p className="password-footnote">ניסיון שגוי לא מוחק את המידע שנאסף.</p>
       </section>
     </main>
@@ -1478,7 +1600,7 @@ function TreasureScreen({ state, onMap }) {
     setPhase(0);
     setLit(0);
     sound.play("swell");
-    for (let i = 1; i <= 12; i += 1) at(500 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); });
+    for (let i = 1; i <= 12; i += 1) at(500 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) sound.play("lockChord"); });
     at(4200, () => { setPhase(1); sound.play("chest"); });
     at(7600, () => {
       setPhase(2);
@@ -1550,6 +1672,19 @@ function App() {
   useEffect(() => {
     document.querySelector(".screen")?.focus({ preventScroll: true });
   }, [state.screen]);
+
+  // A picture that fails to load is replaced by a quiet framed placeholder, never a broken image.
+  useEffect(() => {
+    const onError = (event) => {
+      const img = event.target;
+      if (!(img instanceof HTMLImageElement) || img.dataset.fallback) return;
+      img.dataset.fallback = "1";
+      img.classList.add("media-missing");
+      img.src = MISSING_IMAGE;
+    };
+    document.addEventListener("error", onError, true);
+    return () => document.removeEventListener("error", onError, true);
+  }, []);
 
   // Audio needs a user gesture: wake the engine on the first touch anywhere.
   useEffect(() => {
@@ -1693,6 +1828,25 @@ function App() {
     stopNarration();
     setState(createInitialState());
   };
+  // The game master's controls: jump anywhere, open or close a lock by hand, reset.
+  const gmActions = {
+    jumpTo: (id) => { stopNarration(); setState((current) => ({ ...current, started: true, name: current.name || "צוות החקירה", activeLockId: id, unlockedThrough: Math.max(current.unlockedThrough, id), screen: "room" })); },
+    toggleOpen: (id) => setState((current) => {
+      const lock = LOCKS.find((item) => item.id === id);
+      if (!lock) return current;
+      const completed = { ...current.completed };
+      if (completed[id]) delete completed[id]; else completed[id] = lock.letter;
+      const all = Object.keys(completed).length === LOCKS.length;
+      const screen = (current.screen === "password" || current.screen === "treasure") && !all ? "map" : current.screen;
+      return { ...current, started: true, completed, unlockedThrough: Math.max(current.unlockedThrough, Math.min(LOCKS.length, id + 1)), chestOpened: all && current.chestOpened, screen };
+    }),
+    goScreen: (screen) => { stopNarration(); setState((current) => {
+      if ((screen === "password" || screen === "treasure") && Object.keys(current.completed).length !== LOCKS.length) return current;
+      return { ...current, started: screen === "intro" ? current.started : true, name: current.name || "צוות החקירה", screen, chestOpened: screen === "treasure" ? true : current.chestOpened };
+    }); },
+    setTeamName: (id, name) => setTeamName(id, name),
+    reset: () => resetProgress(),
+  };
   const activeLock = LOCKS.find((lock) => lock.id === state.activeLockId);
   const atmosphere = (() => {
     if ((state.screen === "room" || state.screen === "reveal") && activeLock) {
@@ -1710,10 +1864,12 @@ function App() {
     <>
       <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />
       {storageWarning && <div className="storage-warning" role="status" aria-live="polite">{storageWarning}</div>}
-      <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? gateStyle(state.activeLockId) : undefined}>{screen}</div>
+      <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div>
       <Portal portal={portal} />
       <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />
       <SoundHud />
+      <Captions />
+      <GameMasterDrawer state={state} locks={LOCKS} openings={Object.fromEntries(LOCKS.map((lock) => [lock.id, roomBriefingText({ ...lock, id: lock.id })]))} actions={gmActions} />
     </>
   );
 

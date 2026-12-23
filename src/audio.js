@@ -302,9 +302,22 @@ class SoundEngine {
     const t = ctx.currentTime + 0.01;
     const s = this.sfxBus;
     switch (name) {
-      case "click":
-        this.voice("square", 1800, t, 0.03, 0.03, s, { attack: 0.002, release: 0.02 });
-        this.voice("sine", 900, t, 0.08, 0.05, s, { attack: 0.002, release: 0.07 });
+      case "click": // a small bronze click
+        this.voice("square", 1800, t, 0.03, 0.025, s, { attack: 0.002, release: 0.02 });
+        this.voice("triangle", 620, t, 0.12, 0.05, s, { attack: 0.002, release: 0.1 });
+        this.voice("sine", 1240, t + 0.004, 0.18, 0.025, s, { attack: 0.002, release: 0.16 });
+        break;
+      case "goldBell": // the faint golden bell of the prologue
+        [86, 93, 98].forEach((n, i) => this.voice("sine", NOTE(n), t + i * 0.015, 3.2 - i * 0.6, 0.07 / (i + 1), s, { attack: 0.002, release: 3 - i * 0.6 }));
+        this.voice("triangle", NOTE(74), t, 2.4, 0.03, s, { attack: 0.002, release: 2.2 });
+        break;
+      case "parchment": // the rustle of a hint being unrolled
+        this.noiseBurst(t, 0.22, { type: "highpass", from: 2200, to: 5200, gain: 0.12, q: 0.6 });
+        this.noiseBurst(t + 0.16, 0.18, { type: "highpass", from: 3000, to: 4200, gain: 0.08, q: 0.6 });
+        break;
+      case "lockChord": // the metallic, festive chord of a lock that opens
+        [62, 66, 69, 74, 78].forEach((n, i) => this.voice("triangle", NOTE(n), t + i * 0.03, 2.6, 0.05, s, { attack: 0.004, release: 2.4 }));
+        [86, 90].forEach((n, i) => this.voice("sine", NOTE(n), t + 0.12 + i * 0.05, 2, 0.03, s, { attack: 0.002, release: 1.9 }));
         break;
       case "hover":
         this.voice("sine", 1400, t, 0.06, 0.012, s, { attack: 0.005, release: 0.05 });
@@ -511,8 +524,25 @@ export function narratorAvailable() {
 
 let speakToken = 0;
 let player = null;
+
+// ---- captions ------------------------------------------------------------
+// The line being narrated, split into sentences, and the sentence being spoken now.
+const captionListeners = new Set();
+let caption = null;
+export function subscribeCaption(fn) { captionListeners.add(fn); fn(caption); return () => captionListeners.delete(fn); }
+function setCaption(next) { caption = next; captionListeners.forEach((fn) => fn(caption)); }
+const splitSentences = (text) => text.split(/(?<=[.!?…:])\s+/).map((p) => p.trim()).filter(Boolean);
+// Which sentence is spoken at a fraction (0..1) of the recording, by the length of each sentence.
+function sentenceAt(parts, fraction) {
+  const total = parts.reduce((n, p) => n + p.length, 0) || 1;
+  let acc = 0;
+  for (let i = 0; i < parts.length; i += 1) { acc += parts[i].length; if (fraction * total < acc) return i; }
+  return parts.length - 1;
+}
+
 export function stopNarration() {
   speakToken += 1;
+  if (caption) setCaption(null);
   if (player) { player.onended = null; player.onerror = null; player.pause(); player = null; }
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   sound.duckMusic(false);
@@ -531,6 +561,11 @@ function playRecording(key, token) {
     };
     audio.onended = () => end(token === speakToken);
     audio.onerror = () => end(null);
+    audio.ontimeupdate = () => {
+      if (token !== speakToken || !caption || !audio.duration) return;
+      const index = sentenceAt(caption.parts, audio.currentTime / audio.duration);
+      if (index !== caption.index) setCaption({ ...caption, index });
+    };
     sound.duckMusic(true);
     audio.play().catch(() => end(null));
   });
@@ -548,6 +583,7 @@ function speakWithBrowser(text, token) {
       if (token !== speakToken) { resolve(false); return; }
       if (i >= parts.length) { sound.duckMusic(false); resolve(true); return; }
       const u = new SpeechSynthesisUtterance(parts[i]);
+      if (caption) setCaption({ ...caption, index: sentenceAt(caption.parts, (parts.slice(0, i).join(" ").length + 1) / Math.max(1, text.length)) });
       i += 1;
       u.voice = voice;
       u.lang = voice.lang;
@@ -571,10 +607,12 @@ export async function narrate(text) {
   const token = speakToken;
   const clean = cleanNarration(text);
   const key = narrationKey(clean);
+  setCaption({ text: clean, parts: splitSentences(clean), index: 0 });
+  const done = (ok) => { if (token === speakToken) setCaption(null); return ok; };
   if (RECORDED.has(key)) {
     const ok = await playRecording(key, token);
-    if (ok !== null) return ok;
+    if (ok !== null) return done(ok);
     if (token !== speakToken) return false;
   }
-  return speakWithBrowser(clean, token);
+  return done(await speakWithBrowser(clean, token));
 }
