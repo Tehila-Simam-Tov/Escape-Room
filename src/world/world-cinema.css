@@ -137,14 +137,47 @@
    The opening screen (Gate)
    ===================================================================== */
 .screen-gate.cine { width: 100vw; height: 100vh; height: 100dvh; min-height: 0; padding: 0; overflow: hidden; }
-.screen-gate .letterbox { display: none; }
-.screen-gate .cine-world { position: fixed; inset: 0; transform-origin: 50% 66%; transition: transform 4s cubic-bezier(.45, 0, .2, 1); }
-.screen-gate.cine.beat-0 .cine-world { transform: none; }
-.screen-gate.cine.beat-1 .cine-world { transform: scale(1.025); }
-.screen-gate.cine.beat-2 .cine-world { transform: scale(1.055); }
-.screen-gate.cine.beat-3 .cine-world, .screen-gate.cine.beat-4 .cine-world { transform: scale(1.08); }
+/* ---------- stage 0: five shots on one timeline (the beats follow the narration) ----------
+   1 wide desert, camera high  ·  2 the camera comes down to the dune  ·  3 the wind uncovers the chest
+   4 close on the lid: a ray of sun, the engraved 12  ·  5 pull back: the chest is found  ·  then the title */
+.screen-gate .cine-world { position: fixed; inset: 0; transform-origin: 50% 57%; transition: transform 4.2s cubic-bezier(.45, 0, .2, 1); }
+.screen-gate.cine.beat-0 .cine-world { transform: translateY(7%) scale(1.02); }
+.screen-gate.cine.beat-1 .cine-world { transform: translateY(3%) scale(1.045); }
+.screen-gate.cine.beat-2 .cine-world { transform: scale(1.1); }
+.screen-gate.cine.beat-3 .cine-world { transform: scale(1.32); transition-duration: 3.6s; }
+.screen-gate.cine.beat-4 .cine-world { transform: scale(1.08); }
 .screen-gate.cine.beat-5 .cine-world { transform: none; }
-.screen-gate.cine.is-launching .cine-world { transform: scale(2.4); transition: transform 1.5s cubic-bezier(.7, 0, .3, 1); }
+.screen-gate.cine.is-launching .cine-world { transform: scale(2.6); transition: transform 1.3s cubic-bezier(.6, 0, .35, 1); }
+
+.gate-bar {
+  position: fixed; z-index: 7; left: 0; right: 0; height: 10vh; background: #050302; pointer-events: none;
+  animation: gate-bars-open 3.6s cubic-bezier(.65, 0, .25, 1) .3s backwards;
+  transition: height 2.4s cubic-bezier(.6, 0, .2, 1);
+}
+.gate-bar-top { top: 0; }
+.gate-bar-bottom { bottom: 0; }
+.screen-gate.beat-5 .gate-bar { height: 0; animation: none; }
+@keyframes gate-bars-open { from { height: 50.5vh; } to { height: 10vh; } }
+
+.gate-ray {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  clip-path: polygon(82.5% 13%, 85.5% 17%, 51.5% 59%, 47.5% 55.5%);
+  background: linear-gradient(222deg, rgba(255, 250, 228, .85) 0%, rgba(255, 228, 160, .45) 45%, rgba(255, 214, 140, .7) 100%);
+  filter: blur(5px);
+  transition: opacity 2.2s ease;
+}
+.screen-gate.beat-3 .gate-ray { opacity: .55; }
+
+/* the title gathers out of the sand, then the rest follows, one after the other */
+.sand-title { position: fixed; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none; }
+.screen-gate .cine-heading { animation: none; transition: opacity 1.4s ease; }
+.screen-gate .cine-heading.is-forming { opacity: 0; }
+.screen-gate .cine-heading.is-formed { opacity: 1; }
+.screen-gate.beat-5 .gate-kicker { animation: fade-in 1.6s 2.4s both; }
+.screen-gate.beat-5 .cine-found { animation: rise 1.4s 3s both; }
+.screen-gate.beat-5 .cine-start { animation: rise 1.4s 3.5s both; }
+.screen-gate.beat-5 .cine-title .gate-tip { animation: fade-in 1.4s 4.1s both; }
+
 .screen-gate .dw-chest-mark { opacity: 0; }
 .screen-gate.beat-3 .dw-chest-mark, .screen-gate.beat-4 .dw-chest-mark, .screen-gate.beat-5 .dw-chest-mark { opacity: 1; }
 .dw-chest-mark { transition: opacity 2.4s ease, color 2.4s ease, box-shadow 2.4s ease; }
@@ -204,6 +237,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .screen-gate .cine-world, .dw-chest-body, .dw-chest-cast { transition: none !important; }
+  .screen-gate.cine .cine-world { transform: none !important; }
+  .gate-bar { display: none; }
+  .screen-gate.beat-5 :is(.gate-kicker, .cine-found, .cine-start, .gate-tip) { animation-delay: 0s !important; }
   .dw-dusk { animation-duration: 1.2s; }
 }
 

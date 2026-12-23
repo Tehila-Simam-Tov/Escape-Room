@@ -16,6 +16,8 @@ import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { DesertWorld, GROUND_F } from "./world/DesertWorld.jsx";
 import chestClean from "./assets/fx/chest-closed-clean.webp";
+import { SandTitle } from "./world/SandTitle.jsx";
+import { requestTilt } from "./world/motion.js";
 import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
@@ -60,7 +62,7 @@ const PROLOGUE = [
   {
     time: "בלב הצוק",
     title: "המערה הנסתרת",
-    photo: DESERT.canyon,
+    photo: DESERT.wadi,
     tone: "golden",
     text: `מאחורי סלע גדול נגלה פתח של מערה. בפנים היה קריר ושקט, ומתוך סדק בקיר בקע אור ענברי. ${HEROINE} הזיזה חול ואבנים — ואצבעותיה נגעו במתכת חמה.`,
   },
@@ -498,10 +500,13 @@ function Gate({ onEnter }) {
   const [askAudio, setAskAudio] = useState(true);
   // Once skipped, the remaining beats of the shot must not play (nor speak) any more.
   const skipped = useRef(false);
+  const titleRef = useRef(null);
+  const [formed, setFormed] = useState(false);
 
   useEffect(() => {
     // The shot waits behind the sound question, so it is seen from its first frame whatever the answer.
     if (askAudio) { setBeat(0); return undefined; }
+    setFormed(false);
     let alive = true;
     skipped.current = false;
     const timers = [];
@@ -553,16 +558,21 @@ function Gate({ onEnter }) {
             ),
           }}
         />
-        <Particles mode="dust" count={70} />
+        {/* shot 4: a ray of the low sun reaches the chest and catches the engraved 12 */}
+        <div className="gate-ray" />
         <div className={`dw-dusk ${askAudio ? "is-waiting" : ""}`} />
       </div>
+      {/* the film's letterbox: closed in the dark, it opens on the desert, and lifts away for the title */}
+      <div className="gate-bar gate-bar-top" aria-hidden="true" />
+      <div className="gate-bar gate-bar-bottom" aria-hidden="true" />
       {launching && <div className="cine-flash" aria-hidden="true" />}
 
       <section className="cine-title" aria-live="polite">
         {beat >= 5 ? (
           <>
+            <SandTitle targetRef={titleRef} onFormed={() => setFormed(true)} />
             <p className="gate-kicker">הפקה מיוחדת לבת המצווה של {HEROINE}</p>
-            <h1 className="gold-title cine-heading">התיבה הסודית<span><span className="dw-sr-dash"> – </span>12 המפתחות למטמון</span></h1>
+            <h1 ref={titleRef} className={`gold-title cine-heading ${formed ? "is-formed" : "is-forming"}`}>התיבה הסודית<span><span className="dw-sr-dash"> – </span>12 המפתחות למטמון</span></h1>
             <p className="cine-found">התיבה נמצאה. 12 מנעולים עדיין נעולים.<br />נדרשים 12 מפתחות כדי לחשוף את המטמון.</p>
             <button type="button" className={`gate-button cine-start ${launching ? "is-glowing" : ""}`} onClick={launch}>
               <span className="gate-play" aria-hidden="true">✦</span>
@@ -571,7 +581,7 @@ function Gate({ onEnter }) {
             <p className="gate-tip">🔊 הגבירו את הרמקולים · החוויה כוללת מוזיקה, אפקטים וקריינות</p>
           </>
         ) : (
-          <p className="cine-caption" key={beat}>{GATE_CAPTIONS[beat]}</p>
+          <p className="cine-caption" key={GATE_CAPTIONS[beat]}>{GATE_CAPTIONS[beat]}</p>
         )}
       </section>
       {askAudio && !launching && (
@@ -579,10 +589,10 @@ function Gate({ onEnter }) {
           <div className="audio-gate-card">
             <h2 id="audio-gate-title">התיבה הסודית</h2>
             <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
-            <button type="button" className="primary-button" autoFocus onClick={() => { setAskAudio(false); playWithSound(); }}>
+            <button type="button" className="primary-button" autoFocus onClick={() => { requestTilt(); setAskAudio(false); playWithSound(); }}>
               <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
             </button>
-            <button type="button" className="text-button" onClick={() => { sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
+            <button type="button" className="text-button" onClick={() => { requestTilt(); sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
           </div>
         </div>
       )}
@@ -1865,7 +1875,7 @@ function App() {
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
     if (state.screen === "map") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
-    return { variant: "desert", photo: DESERT.canyon, tone: "golden", particles: "dust" };
+    return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "dust" };
   })();
   const sceneKey = `${state.screen}-${state.screen === "room" ? state.activeLockId : ""}`;
   const withStorageNotice = (screen) => (

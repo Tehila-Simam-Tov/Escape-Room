@@ -9,17 +9,17 @@ import spring from "../img/desert/spring.jpg";
 
 export const DESERT = { plain, plateau, hills, canyon, palms, wadi, spring };
 
-// Backdrop for each of the 12 rooms: [photo, light].
+// Backdrop for each of the 12 rooms: [photo, light]. (canyon and palms show fields and a planted grove: not used.)
 export const ROOM_SCENES = {
   1: [plateau, "day"],
-  2: [canyon, "day"],
+  2: [wadi, "day"],
   3: [spring, "day"],
   4: [wadi, "day"],
-  5: [canyon, "golden"],
+  5: [hills, "golden"],
   6: [hills, "day"],
-  7: [palms, "day"],
+  7: [plateau, "day"],
   8: [plateau, "golden"],
-  9: [canyon, "golden"],
+  9: [wadi, "golden"],
   10: [wadi, "golden"],
   11: [hills, "golden"],
   12: [plain, "golden"],
