@@ -16,6 +16,9 @@ import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { DesertWorld, GROUND_F } from "./world/DesertWorld.jsx";
 import chestClean from "./assets/fx/chest-closed-clean.webp";
+// where the sand meets the chest, as a fraction of the desert frame; the station's 3D chest stands on it too
+if (typeof document !== "undefined") document.documentElement.style.setProperty("--ground-f", String(GROUND_F));
+import { Lantern } from "./world/Night.jsx";
 import { SandTitle } from "./world/SandTitle.jsx";
 import { requestTilt } from "./world/motion.js";
 import "./styles.css";
@@ -1878,9 +1881,18 @@ function App() {
     return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "dust" };
   })();
   const sceneKey = `${state.screen}-${state.screen === "room" ? state.activeLockId : ""}`;
+  // The open desert: the station, the final code and the treasure stand in it, and the hour moves with the keys.
+  const keysFound = Object.keys(state.completed).length;
+  const inDesert = state.screen === "map" || state.screen === "password" || state.screen === "treasure";
+  const desertTime = state.screen === "treasure" ? "night" : keysFound;
+  // the lantern: at the station from the ninth key on, and in the last three rooms
+  const lantern = (state.screen === "map" && keysFound >= 9) || (state.screen === "room" && state.activeLockId >= 10);
   const withStorageNotice = (screen) => (
     <>
-      <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />
+      {inDesert
+        ? <DesertWorld key="open-desert" time={desertTime} className={`dw-${state.screen}`} />
+        : <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />}
+      {lantern && <Lantern strength={state.screen === "map" ? 0.35 + (keysFound - 9) * 0.1 : 0.5} />}
       {storageWarning && <div className="storage-warning" role="status" aria-live="polite">{storageWarning}</div>}
       <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div>
       <Portal portal={portal} />

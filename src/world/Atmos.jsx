@@ -9,10 +9,11 @@ const gustSubs = new Set();
 export const wind = { strength: 1 };
 export function onGust(fn) { gustSubs.add(fn); return () => gustSubs.delete(fn); }
 
-export function SandField({ night = 0 }) {
+export function SandField({ night = 0, nightRef: shared }) {
   const ref = useRef(null);
-  const nightRef = useRef(night);
-  nightRef.current = night;
+  const own = useRef(night);
+  own.current = night;
+  const nightRef = shared || own;
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return undefined;

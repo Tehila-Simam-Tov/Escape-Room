@@ -299,3 +299,66 @@
 @media (prefers-reduced-motion: reduce) {
   .dw-rays i, .dw-film { animation: none; }
 }
+
+/* =====================================================================
+   Stage 4: the hour. timeofday.js tweens the tokens above and also
+   --night (0..1), --shadow (length of the cast shadow), --sun-o, --warm.
+   ===================================================================== */
+.dw-sun { opacity: var(--sun-o, 1); }
+.dw-sun-disc { background: radial-gradient(circle, #fffef9 58%, rgba(var(--sun-glow), .55) 72%, transparent 76%); }
+.dw-chest-cast { transform: scaleY(calc(var(--shadow, .28) * -1)) skewX(58deg); opacity: calc(.7 - var(--night, 0) * .45); transition: opacity 3s ease; }
+.dw-chest-box.is-buried .dw-chest-cast { transform: scaleY(-.12) skewX(58deg); }
+.dw-chest-light { opacity: calc(1 - var(--night, 0) * .7); }
+.dw-chest-rim { opacity: calc(.65 - var(--night, 0) * .45); }
+.dw-chest-img { filter: sepia(.14) saturate(calc(1.05 - var(--night, 0) * .5)) brightness(calc(1.03 - var(--night, 0) * .5)) contrast(1.03); }
+/* the warm wash of sunset and the deep blue of night lie over the whole scene, plain alpha */
+.dw-grade::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 120, 70, 0) 30%, rgba(255, 120, 60, calc(var(--warm, 0) * .1)) 70%, rgba(120, 40, 30, calc(var(--warm, 0) * .14)) 100%),
+    linear-gradient(180deg, rgba(4, 8, 26, calc(var(--night, 0) * .1)) 0%, rgba(4, 8, 26, calc(var(--night, 0) * .32)) 100%);
+}
+.dw-vignette { opacity: calc(1 + var(--night, 0) * .5); }
+
+/* the stars and the Milky Way, above the sky and behind the mountains */
+.dw-stars { position: absolute; left: -30px; right: -30px; top: -20px; height: 78dvh; width: calc(100% + 60px); pointer-events: none; }
+.dw-milky {
+  position: absolute; left: -10%; top: -6%; width: 120%; height: 64%;
+  background:
+    radial-gradient(ellipse 34% 9% at 46% 42%, rgba(205, 214, 255, .16), transparent 70%),
+    radial-gradient(ellipse 22% 6% at 30% 52%, rgba(232, 220, 255, .1), transparent 70%),
+    radial-gradient(ellipse 26% 6% at 66% 30%, rgba(200, 220, 255, .1), transparent 70%);
+  transform: rotate(-16deg);
+  filter: blur(6px);
+  opacity: calc((var(--night, 0) - .55) * 2.2);
+}
+/* the moonlit chest at night: a faint cold rim */
+.dw-chest-body::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  -webkit-mask: var(--chest-url) center / 100% 100% no-repeat; mask: var(--chest-url) center / 100% 100% no-repeat;
+  background: linear-gradient(200deg, rgba(170, 196, 255, .42) 0%, transparent 30%);
+  opacity: var(--night, 0);
+}
+
+/* the lantern: at night the edges sink into darkness, and a warm circle of light follows the hand */
+.lantern {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(circle 34vmax at var(--lx, 50%) var(--ly, 50%),
+    rgba(255, 196, 120, .07) 0%, rgba(6, 8, 20, 0) 32%, rgba(6, 8, 20, calc(var(--dark, .6) * .7)) 70%, rgba(4, 5, 14, var(--dark, .6)) 100%);
+  animation: lantern-in 2.4s ease both;
+}
+@keyframes lantern-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .lantern { animation: none; } }
+
+/* the station in the open desert: the 3D chest stands with its feet on the sand line of the desert behind it.
+   --ground-top is where that line falls on the first screen; the chest's feet are ~72% down its canvas. */
+.screen-station {
+  --c3h: clamp(380px, 58vh, 620px);
+  --ground-top: calc(100dvh - max(100dvh, 56.25vw) * (1 - var(--ground-f, .7)));
+}
+.screen-station .chest3d {
+  height: var(--c3h);
+  margin-top: max(0px, calc(var(--ground-top) + 1.2dvh - 74px - var(--c3h) * .72));
+  margin-bottom: calc(var(--c3h) * -.14);
+}
+.screen-station .station-status { text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 18px rgba(0, 0, 0, .45); }

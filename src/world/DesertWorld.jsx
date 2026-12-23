@@ -14,6 +14,8 @@ import { look, startLooking } from "./motion.js";
 import { SandField, SunRays, HeatFilter, FilmGrain } from "./Atmos.jsx";
 import { VW, VH, ridgePath, ridgeFacets, duneRow, ripples, pebbles } from "./terrain.js";
 import { grainUrl } from "./grain.js";
+import { resolveTime, mix, applyPalette } from "./timeofday.js";
+import { StarSky } from "./Night.jsx";
 
 const FOUND = import.meta.glob("../assets/bg/*.{webp,png,jpg,avif}", { eager: true, import: "default" });
 const PHOTOS = Object.fromEntries(Object.entries(FOUND).map(([path, url]) => [path.split("/").pop().replace(/\.\w+$/, ""), url]));
@@ -234,9 +236,32 @@ function useParallax(ref) {
   }, [ref]);
 }
 
-export function DesertWorld({ chest, className = "", children }) {
+// The light of the hour moves slowly (about 2.6 s) from the old palette to the new one.
+function useDaylight(ref, time, nightRef, ms = 2600) {
+  const current = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const target = resolveTime(time);
+    const from = current.current;
+    const put = (p) => { current.current = p; nightRef.current = p.night; applyPalette(el, p); };
+    if (!from || reducedMotion()) { put(target); return undefined; }
+    let t = 0;
+    const stop = onFrame((dt) => {
+      t = Math.min(1, t + (dt * 1000) / ms);
+      const e = t * t * (3 - 2 * t);
+      put(mix(from, target, e));
+      if (t >= 1) stop();
+    });
+    return stop;
+  }, [ref, time, nightRef, ms]);
+}
+
+export function DesertWorld({ chest, time = "afternoon", tween, className = "", children }) {
   const ref = useRef(null);
+  const nightRef = useRef(0);
   useParallax(ref);
+  useDaylight(ref, time, nightRef, tween);
   // heat shimmer only where the device can afford it, and never with reduced motion
   const [heat, setHeat] = useState(() => !reducedMotion() && !isLow());
   useEffect(() => onQuality(() => setHeat(false)), []);
@@ -249,6 +274,7 @@ export function DesertWorld({ chest, className = "", children }) {
       <div className="dw-kb">
         <div className="dw-layer dw-l1" style={{ "--depth": 0.12 }}>
           <div className="dw-sky">{photos.sky && !whole && <img className="dw-photo" src={photos.sky} alt="" />}</div>
+          <StarSky nightRef={nightRef} />
           <div className="dw-sun"><i className="dw-sun-halo" /><i className="dw-sun-disc" /></div>
         </div>
         <div className="dw-layer dw-l2" style={{ "--depth": 0.25 }}>
@@ -270,7 +296,7 @@ export function DesertWorld({ chest, className = "", children }) {
           {!whole && <div className="dw-frame">{photos.foreground ? <img className="dw-photo" src={photos.foreground} alt="" /> : <Near />}</div>}
         </div>
       </div>
-      <SandField />
+      <SandField nightRef={nightRef} />
       <div className="dw-grade" />
       <div className="dw-vignette" />
       <FilmGrain />
