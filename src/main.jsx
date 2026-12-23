@@ -14,23 +14,13 @@ import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
-import { DesertWorld, GROUND_F, Padlock } from "./world/DesertWorld.jsx";
-import { Sparks } from "./world/Sparks.jsx";
-import { setSky, paletteAt } from "./world/timeofday.js";
-import chestClean from "./assets/fx/chest-closed-clean.webp";
-// where the sand meets the chest, as a fraction of the desert frame; the station's 3D chest stands on it too
-if (typeof document !== "undefined") document.documentElement.style.setProperty("--ground-f", String(GROUND_F));
-import { Lantern } from "./world/Night.jsx";
-import { SandStorm, storm, isStorming } from "./world/Storm.jsx";
-import { SandTitle } from "./world/SandTitle.jsx";
-import { requestTilt } from "./world/motion.js";
 import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
 import "./world.css";
 import "./immersive.css";
 import "./design-system.css";
-import "./world/world-cinema.css";
+import "./materials.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -68,7 +58,7 @@ const PROLOGUE = [
   {
     time: "בלב הצוק",
     title: "המערה הנסתרת",
-    photo: DESERT.wadi,
+    photo: DESERT.canyon,
     tone: "golden",
     text: `מאחורי סלע גדול נגלה פתח של מערה. בפנים היה קריר ושקט, ומתוך סדק בקיר בקע אור ענברי. ${HEROINE} הזיזה חול ואבנים — ואצבעותיה נגעו במתכת חמה.`,
   },
@@ -504,19 +494,11 @@ function Gate({ onEnter }) {
   const [withSound, setWithSound] = useState(false);
   // Browsers block sound until the first tap: the entrance asks for it with one clear button.
   const [askAudio, setAskAudio] = useState(true);
-  // Once skipped, the remaining beats of the shot must not play (nor speak) any more.
-  const skipped = useRef(false);
-  const titleRef = useRef(null);
-  const [formed, setFormed] = useState(false);
 
   useEffect(() => {
-    // The shot waits behind the sound question, so it is seen from its first frame whatever the answer.
-    if (askAudio) { setBeat(0); return undefined; }
-    setFormed(false);
     let alive = true;
-    skipped.current = false;
     const timers = [];
-    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && !skipped.current && fn(), ms));
+    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
     // Without sound the shot runs a little faster; with sound it follows the narration.
     const k = withSound ? 1 : 0.62;
     setBeat(0);
@@ -528,7 +510,7 @@ function Gate({ onEnter }) {
     at(GATE_BEATS[4] * k, () => { setBeat(4); sound.play("mechanism"); sound.play("boom"); if (withSound) narrate("התיבה נמצאה. שנים עשר מנעולים עדיין נעולים."); });
     at(GATE_BEATS[5] * k, () => { setBeat(5); if (withSound) narrate("נדרשים שנים עשר מפתחות כדי לחשוף את המטמון."); });
     return () => { alive = false; timers.forEach(window.clearTimeout); };
-  }, [run, askAudio]);
+  }, [run]);
 
   const playWithSound = () => {
     sound.init();
@@ -536,7 +518,7 @@ function Gate({ onEnter }) {
     setWithSound(true);
     setRun((r) => r + 1);
   };
-  const skip = () => { skipped.current = true; stopNarration(); setBeat(5); };
+  const skip = () => { stopNarration(); setBeat(5); };
   useSkipNarration(skip);
   const launch = () => {
     if (launching) return;
@@ -544,44 +526,37 @@ function Gate({ onEnter }) {
     stopNarration();
     sound.play("unlock");
     sound.play("steps");
-    skipped.current = true;
     setBeat(5);
     setLaunching(true);
-    // the camera dives toward the chest, then the sandstorm carries the journey on
-    window.setTimeout(() => storm(onEnter), 850);
+    window.setTimeout(onEnter, 1400);
   };
 
   return (
-    <main className={`screen screen-gate cine beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1" style={{ "--ground-f": GROUND_F }}>
-      <div className="cine-world" key={`${run}-${askAudio ? "wait" : "go"}`} aria-hidden="true">
-        <DesertWorld
-          chest={{
-            src: chestClean,
-            buried: beat < 2,
-            locks: 0,
-            children: (
-              <>
-                <span className="cine-glint" />
-                <div className="cine-spray">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
-              </>
-            ),
-          }}
-        />
-        {/* shot 4: a ray of the low sun reaches the chest and catches the engraved 12 */}
-        <div className="gate-ray" />
-        <div className={`dw-dusk ${askAudio ? "is-waiting" : ""}`} />
+    <main className={`screen screen-gate cine beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1">
+      <div className="cine-world" key={run} aria-hidden="true">
+        <div className="cine-photo cine-plain" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
+        <div className="cine-sky" />
+        <div className="cine-sun"><i /></div>
+        <div className="cine-dig">
+          <img className="cine-chest cine-chest-closed" src={FX.chestClosed} alt="" />
+          <span className="cine-mark">12</span>
+          <span className="cine-glint" />
+          <div className="cine-sandpile" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
+          <div className="cine-spray">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
+        </div>
+        <div className="cine-photo cine-foreground" style={{ backgroundImage: `url("${DESERT.plateau}")` }} />
+        <Particles mode="dust" count={70} />
+        <div className="cine-grade" />
       </div>
-      {/* the film's letterbox: closed in the dark, it opens on the desert, and lifts away for the title */}
-      <div className="gate-bar gate-bar-top" aria-hidden="true" />
-      <div className="gate-bar gate-bar-bottom" aria-hidden="true" />
+      <div className="letterbox letterbox-top" aria-hidden="true" />
+      <div className="letterbox letterbox-bottom" aria-hidden="true" />
       {launching && <div className="cine-flash" aria-hidden="true" />}
 
       <section className="cine-title" aria-live="polite">
         {beat >= 5 ? (
           <>
-            <SandTitle targetRef={titleRef} onFormed={() => setFormed(true)} />
             <p className="gate-kicker">הפקה מיוחדת לבת המצווה של {HEROINE}</p>
-            <h1 ref={titleRef} className={`gold-title cine-heading ${formed ? "is-formed" : "is-forming"}`}>התיבה הסודית<span><span className="dw-sr-dash"> – </span>12 המפתחות למטמון</span></h1>
+            <h1 className="gold-title cine-heading">התיבה הסודית<span> – 12 המפתחות למטמון</span></h1>
             <p className="cine-found">התיבה נמצאה. 12 מנעולים עדיין נעולים.<br />נדרשים 12 מפתחות כדי לחשוף את המטמון.</p>
             <button type="button" className={`gate-button cine-start ${launching ? "is-glowing" : ""}`} onClick={launch}>
               <span className="gate-play" aria-hidden="true">✦</span>
@@ -590,7 +565,7 @@ function Gate({ onEnter }) {
             <p className="gate-tip">🔊 הגבירו את הרמקולים · החוויה כוללת מוזיקה, אפקטים וקריינות</p>
           </>
         ) : (
-          <p className="cine-caption" key={GATE_CAPTIONS[beat]}>{GATE_CAPTIONS[beat]}</p>
+          <p className="cine-caption" key={beat}>{GATE_CAPTIONS[beat]}</p>
         )}
       </section>
       {askAudio && !launching && (
@@ -598,10 +573,10 @@ function Gate({ onEnter }) {
           <div className="audio-gate-card">
             <h2 id="audio-gate-title">התיבה הסודית</h2>
             <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
-            <button type="button" className="primary-button" autoFocus onClick={() => { requestTilt(); setAskAudio(false); playWithSound(); }}>
+            <button type="button" className="primary-button" autoFocus onClick={() => { setAskAudio(false); playWithSound(); }}>
               <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
             </button>
-            <button type="button" className="text-button" onClick={() => { requestTilt(); sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
+            <button type="button" className="text-button" onClick={() => { sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
           </div>
         </div>
       )}
@@ -851,19 +826,6 @@ function TypeCase({ completed }) {
 
 // Inside a room, the header holds the name of the team investigating that room (each room its own team).
 const RoomTeam = createContext(null);
-// the letters found so far ({ lockId: letter }), for the lock meter in every header
-const Progress = createContext(null);
-
-// Twelve small padlocks: copper while locked, glowing gold once open. Always in the header.
-function LockMeter() {
-  const completed = useContext(Progress) || {};
-  const n = Object.keys(completed).length;
-  return (
-    <span className="lock-meter" role="img" aria-label={`${n} מתוך 12 מנעולים נפתחו`}>
-      {LOCKS.map((lock) => <Padlock key={lock.id} open={Boolean(completed[lock.id])} />)}
-    </span>
-  );
-}
 
 function ArchiveHeader({ name, completedCount, onMap }) {
   const team = useContext(RoomTeam);
@@ -875,7 +837,6 @@ function ArchiveHeader({ name, completedCount, onMap }) {
       </div>
       <div className="header-status">{team ? <span className="header-team"><small>חדר {team.lockId}</small><b>{team.value.trim() || "צוות החקירה"}</b></span> : <span>{name || "צוות החקירה"}</span>}</div>
       <div className="header-progress">
-        <LockMeter />
         <span>נפתחו <b>{completedCount}</b> · נותרו <b>{12 - completedCount}</b></span>
         {onMap && <button type="button" className="header-map" onClick={onMap}>אל התיבה</button>}
       </div>
@@ -953,12 +914,6 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
   );
 }
 
-// the station's 3D chest is lit by the same hour as the desert behind it
-function chestLight(keys) {
-  const p = paletteAt(keys);
-  return { sunX: p["sun-x"], sunY: p["sun-y"], night: p.night, warm: p.warm };
-}
-
 function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
   const completedCount = Object.keys(state.completed).length;
   const nextLock = LOCKS.find((lock) => !state.completed[lock.id]);
@@ -969,7 +924,6 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
       <ArchiveHeader name={state.name} completedCount={completedCount} />
       <section className="station-chest" aria-label="התיבה">
         <Chest3D
-          light={chestLight(completedCount)}
           completed={state.completed}
           current={nextLock?.id ?? null}
           names={names}
@@ -1434,9 +1388,7 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
     sound.play(moment.sfx);
     moment.lines.forEach((_, i) => at(400 + i * step, () => setLine(i + 1)));
     const t = 400 + moment.lines.length * step;
-    at(t, () => { setPhase(1); sound.play("mechanism"); });
-    // the shackle springs open: a click, sparks and a gentle shake of the ground
-    at(t + (quick ? 0 : 380), () => { sound.play("unlock"); sound.play("spark"); sound.play("lockChord"); });
+    at(t, () => { setPhase(1); sound.play("unlock"); sound.play("lockChord"); });
     at(t + (quick ? 50 : 1600), () => {
       const k = plateRef.current?.getBoundingClientRect();
       const g = slotRef.current?.getBoundingClientRect();
@@ -1470,13 +1422,6 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
         {moment.lines.slice(0, line).map((text, i) => <p key={i} className={i === moment.lines.length - 1 ? "is-last" : ""}>{text}</p>)}
       </div>
 
-      {phase === 1 && (
-        <div className="unlock-lock" aria-hidden="true">
-          <Padlock className="unlock-padlock" />
-          <Sparks className="unlock-sparks" count={90} delay={380} />
-        </div>
-      )}
-
       {phase >= 1 && phase < 3 && (
         <div className={`unlock-plate ${phase >= 2 ? "is-flying" : ""}`} ref={plateRef} style={{ "--dx": `${flight.dx}px`, "--dy": `${flight.dy}px` }} aria-hidden="true">
           <span>{lock.letter}</span>
@@ -1497,6 +1442,11 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
 }
 
 // Between the map and a room: the screen fades to dark and the room appears.
+function Portal({ portal }) {
+  if (!portal) return null;
+  return <div className="portal-fade" aria-hidden="true" />;
+}
+
 // The final code: the twelve brass letters are laid out of order; tap (or drag) each one into its place
 // to build the sentence. Typing the code is still possible, under "להקליד את הקוד".
 const TILE_ORDER = [7, 2, 10, 0, 5, 11, 3, 8, 1, 9, 4, 6];
@@ -1651,29 +1601,23 @@ function TreasureScreen({ state, onMap }) {
     const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
     setPhase(0);
     setLit(0);
-    setSky("night", 1200);
-    // a moment of silence in the dark desert night, and then the twelve locks open one by one
-    sound.hush(1.2);
-    at(1200, () => sound.play("swell"));
-    for (let i = 1; i <= 12; i += 1) at(1100 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) { sound.play("lockChord"); sound.play("spark"); } });
-    // the lid rises with the first light: the night turns to dawn over six seconds
-    at(4600, () => { setPhase(1); sound.play("chest"); setSky("dawn", 6000); });
-    at(8000, () => {
+    sound.play("swell");
+    for (let i = 1; i <= 12; i += 1) at(500 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) sound.play("lockChord"); });
+    at(4200, () => { setPhase(1); sound.play("chest"); });
+    at(7600, () => {
       setPhase(2);
       sound.play("page");
       narrate(`עם הקרן הראשונה של השחר, המכסה עלה לאט. ובתוך התיבה, מעל הזהב, חיכתה מגילה עתיקה. בני, מה אני מבקש מכם? שתהיו אוהבים זה את זה, ומכבדים זה את זה. האוצר האמיתי הוא אהבה. האוצר האמיתי הוא כבוד. והאוצר האמיתי הוא הלב הטוב.`);
     });
-    at(10900, () => setPhase(3));
+    at(10500, () => setPhase(3));
     return () => { alive = false; timers.forEach(window.clearTimeout); };
   }, [run]);
-  useEffect(() => () => setSky(null), []);
 
   return (
     <main className={`screen screen-treasure phase-${phase}`} dir="rtl" id="main-content" tabIndex="-1">
       <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
       <section className="treasure-stage" aria-label="פתיחת התיבה">
         {phase >= 1 && <LightBurst intensity={0.6} />}
-        {phase >= 1 && <Sparks className="treasure-sparks" y={0.42} count={120} spread={1.2} />}
         <Chest completed={phase >= 1 ? state.completed : {}} lit={lit} open={phase >= 1} size="hero" />
         <div className="treasure-label">{phase === 0 ? `${lit} / 12 מנעולים נפתחים...` : "כל 12 המנעולים נפתחו"}</div>
       </section>
@@ -1763,7 +1707,7 @@ function App() {
     let last = 0;
     let current = null;
     const onOver = (event) => {
-      const button = event.target.closest?.(".primary-button, .ghost-button, .sound-hud button, .answer-option, .cine-start");
+      const button = event.target.closest?.(".primary-button, .ghost-button, .sound-hud button, .answer-option");
       if (button === current) return;
       current = button;
       if (!button || button.disabled) return;
@@ -1774,6 +1718,15 @@ function App() {
     };
     document.addEventListener("pointerover", onOver, { passive: true });
     return () => document.removeEventListener("pointerover", onOver);
+  }, []);
+
+  // Desert gusts: every 9–16 seconds the wind swells and sweeps from the right ear to the left
+  // (heard only once sound is on, and only with the music on).
+  useEffect(() => {
+    let timer;
+    const next = () => { timer = window.setTimeout(() => { if (!document.hidden) sound.gust(1); next(); }, 9000 + Math.random() * 7000); };
+    next();
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Success / failure sounds follow the feedback that appears on screen.
@@ -1811,7 +1764,7 @@ function App() {
     let timer;
     if (state.screen === "intro") return undefined;
     if (state.screen === "map") {
-      // the music of the station follows the hour of the desert
+      // the music of the station follows the keys: afternoon, sunset, dusk and night
       const keys = Object.keys(state.completed).length;
       sound.setMood(keys >= 12 ? "mapNight" : keys >= 9 ? "mapDusk" : keys >= 5 ? "mapSunset" : "map");
       sound.play("whoosh");
@@ -1835,8 +1788,7 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [state.screen, state.activeLockId]);
 
-  // Every move between the great places of the journey goes through a short sandstorm (world/Storm.jsx).
-  const start = (teams) => storm(() => setState((current) => ({ ...current, name: "צוות החקירה", teamNames: { ...(current.teamNames || {}), ...teams }, started: true, screen: "map" })));
+  const start = (teams) => setState((current) => ({ ...current, name: "צוות החקירה", teamNames: { ...(current.teamNames || {}), ...teams }, started: true, screen: "map" }));
   const openLock = (id) => setState((current) => {
     const canOpen = current.completed[id] || id <= current.unlockedThrough;
     return canOpen ? { ...current, activeLockId: id, screen: "room" } : current;
@@ -1852,7 +1804,7 @@ function App() {
       screen: "reveal",
     };
   });
-  const skipToNextRoom = () => storm(() => setState((current) => {
+  const skipToNextRoom = () => setState((current) => {
     const nextLock = LOCKS.find((lock) => lock.id === current.activeLockId + 1);
     if (!nextLock) return current;
     return {
@@ -1861,7 +1813,7 @@ function App() {
       activeLockId: nextLock.id,
       screen: "room",
     };
-  }));
+  });
   const answerQuestion = (id, index) => {
     const lock = LOCKS.find((item) => item.id === id);
     if (!lock) return;
@@ -1871,24 +1823,26 @@ function App() {
     }
     setState((current) => ({ ...current, questionByLock: { ...current.questionByLock, [id]: index + 1 } }));
   };
-  const backToMap = () => { stopNarration(); storm(() => { sound.play("steps"); setState((current) => ({ ...current, screen: "map" })); }); };
+  const backToMap = () => { sound.play("steps"); setState((current) => ({ ...current, screen: "map" })); };
   const setTeamName = (id, name) => setState((current) => ({ ...current, teamNames: { ...(current.teamNames || {}), [id]: name } }));
   // Entering a room through its gate (from the map, the chest or the reveal screen).
+  const [portal, setPortal] = useState(null);
   const portalBusy = useRef(false);
   const enterRoom = (id, rect) => {
     const canOpen = state.completed[id] || id <= state.unlockedThrough;
     if (!canOpen || portalBusy.current) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { openLock(id); return; }
-    // Into the room through the sandstorm: the room's briefing takes over from here.
+    // A quiet fade into the room (no swinging doors or burst of light): the room's briefing takes over from here.
     portalBusy.current = true;
     stopNarration();
-    if (!storm(() => openLock(id))) { portalBusy.current = false; return; }
-    window.setTimeout(() => { portalBusy.current = false; }, 1300);
+    sound.play("whoosh");
+    setPortal({ id });
+    window.setTimeout(() => openLock(id), 650);
+    window.setTimeout(() => { setPortal(null); portalBusy.current = false; }, 1300);
   };
   const enterFinalCode = () => {
-    storm(() => setState((current) => Object.keys(current.completed).length === LOCKS.length ? { ...current, screen: "password" } : current));
+    setState((current) => Object.keys(current.completed).length === LOCKS.length ? { ...current, screen: "password" } : current);
   };
-  // the treasure opens in silence: no storm, only the dark of night before the dawn
   const openTreasure = () => setState((current) => Object.keys(current.completed).length === LOCKS.length ? ({
     ...current,
     screen: "treasure",
@@ -1935,25 +1889,16 @@ function App() {
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
     if (state.screen === "map") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
-    return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "dust" };
+    return { variant: "desert", photo: DESERT.canyon, tone: "golden", particles: "dust" };
   })();
   const sceneKey = `${state.screen}-${state.screen === "room" ? state.activeLockId : ""}`;
-  // The open desert: the station, the final code and the treasure stand in it, and the hour moves with the keys.
-  const keysFound = Object.keys(state.completed).length;
-  const inDesert = state.screen === "map" || state.screen === "password" || state.screen === "treasure";
-  const desertTime = state.screen === "treasure" ? "night" : keysFound;
-  // the lantern: at the station from the ninth key on, and in the last three rooms
-  const lantern = (state.screen === "map" && keysFound >= 9) || (state.screen === "room" && state.activeLockId >= 10);
   const withStorageNotice = (screen) => (
     <>
-      {inDesert
-        ? <DesertWorld key="open-desert" time={desertTime} className={`dw-${state.screen}`} />
-        : <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />}
-      {lantern && <Lantern strength={state.screen === "map" ? 0.35 + (keysFound - 9) * 0.1 : 0.5} />}
+      <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />
       {storageWarning && <div className="storage-warning" role="status" aria-live="polite">{storageWarning}</div>}
-      <Progress.Provider value={state.completed}><div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div></Progress.Provider>
-      {!isStorming() && <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />}
-      <SandStorm />
+      <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div>
+      <Portal portal={portal} />
+      <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />
       <SoundHud />
       <Captions />
       <GameMasterDrawer state={state} locks={LOCKS} openings={Object.fromEntries(LOCKS.map((lock) => [lock.id, roomBriefingText({ ...lock, id: lock.id })]))} actions={gmActions} />

@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { sound, narratorAvailable, stopNarration } from "./audio.js";
-import { onFrame } from "./world/loop.js";
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -57,6 +56,7 @@ export function Particles({ mode = "dust", count = 60 }) {
     const ctx = canvas.getContext("2d");
     let width = 0;
     let height = 0;
+    let frame = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const resize = () => {
       width = canvas.clientWidth;
@@ -138,12 +138,11 @@ export function Particles({ mode = "dust", count = 60 }) {
         ctx.arc(px, py, glowR, 0, Math.PI * 2);
         ctx.fill();
       });
+      if (!still) frame = requestAnimationFrame(draw);
     };
     draw();
-    // on the world's single animation loop (paused while the tab is hidden)
-    const stopFrames = still ? () => {} : onFrame(draw);
     return () => {
-      stopFrames();
+      cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("pointerdown", onPointer);

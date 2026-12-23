@@ -7,7 +7,6 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { sound } from "./audio.js";
-import { onFrame } from "./world/loop.js";
 
 const W = 3.2; // chest width
 const H = 1.45; // body height
@@ -349,15 +348,13 @@ function webglAvailable() {
 }
 
 // ---------- the component ----------
-// light (optional): the desert's hour, { sunX 0..100, sunY 0..100, night 0..1, warm 0..1 } (timeofday.js);
-// the key light then comes from the desert's sun, warm at sunset, and turns to cool moonlight at night.
-export function Chest3D({ completed, current, names, onLock, fallback, light }) {
+export function Chest3D({ completed, current, names, onLock, fallback }) {
   const mountRef = useRef(null);
   const apiRef = useRef(null);
   const [ok] = useState(webglAvailable);
   const [tip, setTip] = useState(null);
   const propsRef = useRef({ completed, current, names, onLock });
-  propsRef.current = { completed, current, names, onLock, light };
+  propsRef.current = { completed, current, names, onLock };
 
   useEffect(() => {
     if (!ok) return undefined;
@@ -690,42 +687,19 @@ export function Chest3D({ completed, current, names, onLock, fallback, light }) 
     renderer.domElement.addEventListener("click", onClick);
 
     // ---- loop
-    // one shared animation loop for the whole world (it stops while the tab is hidden)
-    let stopFrames = () => {};
-    let elapsed = 0;
+    const clock = new THREE.Clock();
+    let frame = 0;
     let visible = true;
     const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
     io.observe(mount);
     const v = new THREE.Vector3();
     const desired = new THREE.Vector3();
     const focus = lookAt.clone();
-    // the light follows the desert's hour, gently
-    const sunCol = new THREE.Color(); const dayCol = new THREE.Color(0xffdcaa); const duskCol = new THREE.Color(0xff9a5a); const moonCol = new THREE.Color(0x9fb6ff);
-    const hemi = scene.children.find((o) => o.isHemisphereLight);
-    const lightNow = { x: -2.2, y: 7.5, i: 2.8, night: 0, warm: 0, ready: false };
-    const followLight = (k) => {
-      const L = propsRef.current.light;
-      if (!L) return;
-      // sun at the right of the sky → the light comes from the right; low sun → low light
-      const tx = (L.sunX - 50) / 50 * 5.5;
-      const ty = 1.2 + (1 - Math.min(1, L.sunY / 80)) * 7;
-      const ti = 2.8 * (1 - L.night * 0.72);
-      if (!lightNow.ready) { Object.assign(lightNow, { x: tx, y: ty, i: ti, night: L.night, warm: L.warm, ready: true }); k = 1; }
-      lightNow.x += (tx - lightNow.x) * k; lightNow.y += (ty - lightNow.y) * k; lightNow.i += (ti - lightNow.i) * k;
-      lightNow.night += (L.night - lightNow.night) * k; lightNow.warm += (L.warm - lightNow.warm) * k;
-      key.position.set(lightNow.x, lightNow.y, 2.6);
-      key.intensity = lightNow.i;
-      sunCol.copy(dayCol).lerp(duskCol, Math.min(1, lightNow.warm)).lerp(moonCol, lightNow.night);
-      key.color.copy(sunCol);
-      rim.position.set(-lightNow.x * 0.6, 3.5, -4);
-      if (hemi) hemi.intensity = 0.45 * (1 - lightNow.night * 0.5);
-    };
-    const tick = (step = 1 / 60) => {
+    const tick = () => {
+      frame = requestAnimationFrame(tick);
       if (!visible) return;
-      const dt = Math.min(step, 0.05);
-      elapsed += dt;
-      const t = elapsed;
-      followLight(Math.min(1, dt * 1.2));
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
 
       // hover
       ray.setFromCamera(ndc, camera);
@@ -786,15 +760,14 @@ export function Chest3D({ completed, current, names, onLock, fallback, light }) 
       if (MOTES) moteGeo.attributes.position.needsUpdate = true;
 
       // the lantern breathes, it does not flicker
-      lantern.intensity = (10 + Math.sin(t * 1.7) * 0.6 + Math.sin(t * 3.1) * 0.3) * (propsRef.current.light ? 0.25 + lightNow.night * 0.75 : 1);
+      lantern.intensity = 10 + Math.sin(t * 1.7) * 0.6 + Math.sin(t * 3.1) * 0.3;
 
       renderer.render(scene, camera);
     };
     tick();
-    stopFrames = onFrame((dt) => tick(dt));
 
     return () => {
-      stopFrames();
+      cancelAnimationFrame(frame);
       timers.forEach(window.clearTimeout);
       ro.disconnect(); io.disconnect();
       renderer.domElement.removeEventListener("pointermove", onMove);
