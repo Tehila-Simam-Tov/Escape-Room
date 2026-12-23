@@ -19,6 +19,7 @@ import chestClean from "./assets/fx/chest-closed-clean.webp";
 // where the sand meets the chest, as a fraction of the desert frame; the station's 3D chest stands on it too
 if (typeof document !== "undefined") document.documentElement.style.setProperty("--ground-f", String(GROUND_F));
 import { Lantern } from "./world/Night.jsx";
+import { SandStorm, storm, isStorming } from "./world/Storm.jsx";
 import { SandTitle } from "./world/SandTitle.jsx";
 import { requestTilt } from "./world/motion.js";
 import "./styles.css";
@@ -543,7 +544,8 @@ function Gate({ onEnter }) {
     skipped.current = true;
     setBeat(5);
     setLaunching(true);
-    window.setTimeout(onEnter, 1400);
+    // the camera dives toward the chest, then the sandstorm carries the journey on
+    window.setTimeout(() => storm(onEnter), 850);
   };
 
   return (
@@ -1461,11 +1463,6 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
 }
 
 // Between the map and a room: the screen fades to dark and the room appears.
-function Portal({ portal }) {
-  if (!portal) return null;
-  return <div className="portal-fade" aria-hidden="true" />;
-}
-
 // The final code: the twelve brass letters are laid out of order; tap (or drag) each one into its place
 // to build the sentence. Typing the code is still possible, under "להקליד את הקוד".
 const TILE_ORDER = [7, 2, 10, 0, 5, 11, 3, 8, 1, 9, 4, 6];
@@ -1777,7 +1774,8 @@ function App() {
     return () => window.clearTimeout(timer);
   }, [state.screen, state.activeLockId]);
 
-  const start = (teams) => setState((current) => ({ ...current, name: "צוות החקירה", teamNames: { ...(current.teamNames || {}), ...teams }, started: true, screen: "map" }));
+  // Every move between the great places of the journey goes through a short sandstorm (world/Storm.jsx).
+  const start = (teams) => storm(() => setState((current) => ({ ...current, name: "צוות החקירה", teamNames: { ...(current.teamNames || {}), ...teams }, started: true, screen: "map" })));
   const openLock = (id) => setState((current) => {
     const canOpen = current.completed[id] || id <= current.unlockedThrough;
     return canOpen ? { ...current, activeLockId: id, screen: "room" } : current;
@@ -1793,7 +1791,7 @@ function App() {
       screen: "reveal",
     };
   });
-  const skipToNextRoom = () => setState((current) => {
+  const skipToNextRoom = () => storm(() => setState((current) => {
     const nextLock = LOCKS.find((lock) => lock.id === current.activeLockId + 1);
     if (!nextLock) return current;
     return {
@@ -1802,7 +1800,7 @@ function App() {
       activeLockId: nextLock.id,
       screen: "room",
     };
-  });
+  }));
   const answerQuestion = (id, index) => {
     const lock = LOCKS.find((item) => item.id === id);
     if (!lock) return;
@@ -1812,26 +1810,24 @@ function App() {
     }
     setState((current) => ({ ...current, questionByLock: { ...current.questionByLock, [id]: index + 1 } }));
   };
-  const backToMap = () => setState((current) => ({ ...current, screen: "map" }));
+  const backToMap = () => { stopNarration(); storm(() => setState((current) => ({ ...current, screen: "map" }))); };
   const setTeamName = (id, name) => setState((current) => ({ ...current, teamNames: { ...(current.teamNames || {}), [id]: name } }));
   // Entering a room through its gate (from the map, the chest or the reveal screen).
-  const [portal, setPortal] = useState(null);
   const portalBusy = useRef(false);
   const enterRoom = (id, rect) => {
     const canOpen = state.completed[id] || id <= state.unlockedThrough;
     if (!canOpen || portalBusy.current) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { openLock(id); return; }
-    // A quiet fade into the room (no swinging doors or burst of light): the room's briefing takes over from here.
+    // Into the room through the sandstorm: the room's briefing takes over from here.
     portalBusy.current = true;
     stopNarration();
-    sound.play("whoosh");
-    setPortal({ id });
-    window.setTimeout(() => openLock(id), 650);
-    window.setTimeout(() => { setPortal(null); portalBusy.current = false; }, 1300);
+    if (!storm(() => openLock(id))) { portalBusy.current = false; return; }
+    window.setTimeout(() => { portalBusy.current = false; }, 1300);
   };
   const enterFinalCode = () => {
-    setState((current) => Object.keys(current.completed).length === LOCKS.length ? { ...current, screen: "password" } : current);
+    storm(() => setState((current) => Object.keys(current.completed).length === LOCKS.length ? { ...current, screen: "password" } : current));
   };
+  // the treasure opens in silence: no storm, only the dark of night before the dawn
   const openTreasure = () => setState((current) => Object.keys(current.completed).length === LOCKS.length ? ({
     ...current,
     screen: "treasure",
@@ -1895,8 +1891,8 @@ function App() {
       {lantern && <Lantern strength={state.screen === "map" ? 0.35 + (keysFound - 9) * 0.1 : 0.5} />}
       {storageWarning && <div className="storage-warning" role="status" aria-live="polite">{storageWarning}</div>}
       <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div>
-      <Portal portal={portal} />
-      <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />
+      {!isStorming() && <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />}
+      <SandStorm />
       <SoundHud />
       <Captions />
       <GameMasterDrawer state={state} locks={LOCKS} openings={Object.fromEntries(LOCKS.map((lock) => [lock.id, roomBriefingText({ ...lock, id: lock.id })]))} actions={gmActions} />

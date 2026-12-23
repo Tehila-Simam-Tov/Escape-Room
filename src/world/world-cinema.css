@@ -362,3 +362,13 @@
   margin-bottom: calc(var(--c3h) * -.14);
 }
 .screen-station .station-status { text-shadow: 0 1px 2px rgba(0, 0, 0, .7), 0 0 18px rgba(0, 0, 0, .45); }
+
+/* =====================================================================
+   Stage 5: the sandstorm between screens (world/Storm.jsx)
+   ===================================================================== */
+.sand-storm { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: all; }
+.sand-storm.is-still { background: #c98c52; animation: storm-still 1s ease-in-out both; }
+@keyframes storm-still { 0% { opacity: 0; } 45%, 55% { opacity: 1; } 100% { opacity: 0; } }
+/* the dive: the camera moves into the chest before the storm takes over */
+.screen-gate.cine.is-launching .cine-world { transition: transform 1.3s cubic-bezier(.6, 0, .35, 1), filter 1.1s ease; filter: blur(1.5px) brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { .screen-gate.cine.is-launching .cine-world { transition: none; filter: none; } }
