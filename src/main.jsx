@@ -16,7 +16,7 @@ import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { DesertWorld, GROUND_F, Padlock } from "./world/DesertWorld.jsx";
 import { Sparks } from "./world/Sparks.jsx";
-import { setSky } from "./world/timeofday.js";
+import { setSky, paletteAt } from "./world/timeofday.js";
 import chestClean from "./assets/fx/chest-closed-clean.webp";
 // where the sand meets the chest, as a fraction of the desert frame; the station's 3D chest stands on it too
 if (typeof document !== "undefined") document.documentElement.style.setProperty("--ground-f", String(GROUND_F));
@@ -952,6 +952,12 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
   );
 }
 
+// the station's 3D chest is lit by the same hour as the desert behind it
+function chestLight(keys) {
+  const p = paletteAt(keys);
+  return { sunX: p["sun-x"], sunY: p["sun-y"], night: p.night, warm: p.warm };
+}
+
 function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
   const completedCount = Object.keys(state.completed).length;
   const nextLock = LOCKS.find((lock) => !state.completed[lock.id]);
@@ -962,6 +968,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
       <ArchiveHeader name={state.name} completedCount={completedCount} />
       <section className="station-chest" aria-label="התיבה">
         <Chest3D
+          light={chestLight(completedCount)}
           completed={state.completed}
           current={nextLock?.id ?? null}
           names={names}
