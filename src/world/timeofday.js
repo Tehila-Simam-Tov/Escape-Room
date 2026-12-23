@@ -96,3 +96,11 @@ export function applyPalette(el, p) {
     else el.style.setProperty(`--${key}`, v);
   }
 }
+
+// A moment can take the sky for itself (the finale turns the night into dawn as the lid rises).
+// setSky("dawn", 6000) … setSky(null) gives the sky back to the keys.
+let override = null;
+const skySubs = new Set();
+export function setSky(time, ms) { override = time ? { time, ms } : null; skySubs.forEach((fn) => fn(override)); }
+export function onSky(fn) { skySubs.add(fn); return () => skySubs.delete(fn); }
+export const skyNow = () => override;

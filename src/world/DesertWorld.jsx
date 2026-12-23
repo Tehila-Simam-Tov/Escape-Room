@@ -8,13 +8,13 @@
 //   or separate layers (transparent WebP or PNG, 16:9, aligned to the bottom):
 //   sky.webp  mountains.webp  dunes.webp  foreground.webp
 // When a file is not there, that layer stays SVG.
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { onFrame, reducedMotion, isLow, onQuality } from "./loop.js";
 import { look, startLooking } from "./motion.js";
 import { SandField, SunRays, HeatFilter, FilmGrain } from "./Atmos.jsx";
 import { VW, VH, ridgePath, ridgeFacets, duneRow, ripples, pebbles } from "./terrain.js";
 import { grainUrl } from "./grain.js";
-import { resolveTime, mix, applyPalette } from "./timeofday.js";
+import { resolveTime, mix, applyPalette, onSky, skyNow } from "./timeofday.js";
 import { StarSky } from "./Night.jsx";
 
 const FOUND = import.meta.glob("../assets/bg/*.{webp,png,jpg,avif}", { eager: true, import: "default" });
@@ -246,9 +246,10 @@ function useDaylight(ref, time, nightRef, ms = 2600) {
     const from = current.current;
     const put = (p) => { current.current = p; nightRef.current = p.night; applyPalette(el, p); };
     if (!from || reducedMotion()) { put(target); return undefined; }
-    let t = 0;
-    const stop = onFrame((dt) => {
-      t = Math.min(1, t + (dt * 1000) / ms);
+    const t0 = performance.now();
+    // real time, not summed frames: on a slow device the light still takes the same time
+    const stop = onFrame((dt, now) => {
+      const t = Math.min(1, (now - t0) / ms);
       const e = t * t * (3 - 2 * t);
       put(mix(from, target, e));
       if (t >= 1) stop();
@@ -260,8 +261,10 @@ function useDaylight(ref, time, nightRef, ms = 2600) {
 export function DesertWorld({ chest, time = "afternoon", tween, className = "", children }) {
   const ref = useRef(null);
   const nightRef = useRef(0);
+  const [sky, setSkyState] = useState(skyNow);
+  useEffect(() => onSky(setSkyState), []);
   useParallax(ref);
-  useDaylight(ref, time, nightRef, tween);
+  useDaylight(ref, sky ? sky.time : time, nightRef, sky ? sky.ms : tween);
   // heat shimmer only where the device can afford it, and never with reduced motion
   const [heat, setHeat] = useState(() => !reducedMotion() && !isLow());
   useEffect(() => onQuality(() => setHeat(false)), []);
@@ -304,11 +307,39 @@ export function DesertWorld({ chest, time = "afternoon", tween, className = "", 
   );
 }
 
+// The twelve padlocks along the long side of the chest, two rows of six, set into its perspective:
+// copper while locked, warm glowing gold once open. `open` is how many are open (or a { id: true } map).
+export function Padlock({ open = false, className = "", style }) {
+  const id = useId().replace(/:/g, "");
+  return (
+    <svg className={`padlock ${open ? "is-open" : ""} ${className}`} style={style} viewBox="0 0 40 52" aria-hidden="true">
+      <defs>
+        <linearGradient id={`c${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#d08a52" /><stop offset=".45" stopColor="#8a4520" /><stop offset="1" stopColor="#3e1a0a" /></linearGradient>
+        <linearGradient id={`g${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fff3c4" /><stop offset=".4" stopColor="#f0c060" /><stop offset="1" stopColor="#9a6a1c" /></linearGradient>
+      </defs>
+      <path className="padlock-shackle" d="M11 24 V14 a9 9 0 0 1 18 0 V24" fill="none" strokeWidth="5" strokeLinecap="round" />
+      <rect x="4" y="22" width="32" height="27" rx="5" fill={`url(#c${id})`} />
+      <rect className="padlock-gold" x="4" y="22" width="32" height="27" rx="5" fill={`url(#g${id})`} />
+      <rect x="6.5" y="24.5" width="27" height="4" rx="2" fill="rgba(255,255,255,.28)" />
+      <circle cx="20" cy="34" r="3.6" fill="rgba(30,12,4,.85)" />
+      <path d="M18.6 36 h2.8 l1 7 h-4.8 z" fill="rgba(30,12,4,.85)" />
+    </svg>
+  );
+}
+function ChestLocks({ open }) {
+  const isOpen = (i) => (typeof open === "number" ? i < open : Boolean(open?.[i + 1]));
+  return (
+    <div className="chest-locks" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => <Padlock key={i} open={isOpen(i)} style={{ "--i": i }} />)}
+    </div>
+  );
+}
+
 // The chest standing in the sand, in three sheets: the chest itself, the sand piled at its foot
 // (covering the bottom of the chest), and on top of that sand the shadows: a soft contact shadow and
 // a long shadow cast away from the sun. The chest is lit from the sun's side; the small 12 is engraved on the lid.
 // chest = { src, buried, className, children }
-function DesertChest({ src, buried = false, className = "", children }) {
+function DesertChest({ src, buried = false, locks, className = "", children }) {
   const box = `dw-chest-box ${buried ? "is-buried" : ""} ${className}`;
   const url = { "--chest-url": `url("${src}")` };
   return (
@@ -319,6 +350,7 @@ function DesertChest({ src, buried = false, className = "", children }) {
           <div className="dw-chest-light" />
           <div className="dw-chest-rim" />
           <span className="dw-chest-mark">12</span>
+          {locks !== undefined && <ChestLocks open={locks} />}
           {children}
         </div>
       </div>

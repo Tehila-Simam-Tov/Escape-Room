@@ -82,8 +82,12 @@ class SoundEngine {
 
     this.musicBus = ctx.createGain();
     this.musicBus.gain.value = this.prefs.music ? 0.55 : 0;
-    this.musicBus.connect(this.duck);
-    this.musicBus.connect(this.reverb);
+    // music → hush (dramatic silences) → duck (under narration) and the reverb
+    this.hushGain = ctx.createGain();
+    this.hushGain.gain.value = 1;
+    this.musicBus.connect(this.hushGain);
+    this.hushGain.connect(this.duck);
+    this.hushGain.connect(this.reverb);
 
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.prefs.sfx ? 0.9 : 0;
@@ -486,6 +490,16 @@ class SoundEngine {
     osc.connect(g).connect(this.sfxBus);
     osc.start(t);
     osc.stop(t + 1.9);
+  }
+
+  // A dramatic silence: the music and the wind fall away for a moment, then return slowly.
+  hush(seconds = 1) {
+    if (!this.ctx) return;
+    const g = this.hushGain;
+    const t = this.ctx.currentTime;
+    g.gain.cancelScheduledValues(t);
+    g.gain.setTargetAtTime(0, t, 0.25);
+    g.gain.setTargetAtTime(1, t + seconds, 1.2);
   }
 
   // Lowers the background music under narration (or almost silences it for a song clip).

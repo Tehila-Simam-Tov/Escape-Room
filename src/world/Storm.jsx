@@ -60,8 +60,9 @@ export function SandStorm() {
     let t = 0;
     // a fallback in case frames stop (hidden tab): the screen still changes and the storm still ends
     const safety = window.setTimeout(() => { callMid(); finish(); }, 2600);
-    const stop = onFrame((dt) => {
-      t += dt;
+    const t0 = performance.now();
+    const stop = onFrame((dt, now) => {
+      t = (now - t0) / 1000;
       if (t >= MID) callMid();
       const { w, h } = size;
       ctx.clearRect(0, 0, w, h);

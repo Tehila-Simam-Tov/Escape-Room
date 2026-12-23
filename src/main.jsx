@@ -14,7 +14,9 @@ import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
-import { DesertWorld, GROUND_F } from "./world/DesertWorld.jsx";
+import { DesertWorld, GROUND_F, Padlock } from "./world/DesertWorld.jsx";
+import { Sparks } from "./world/Sparks.jsx";
+import { setSky } from "./world/timeofday.js";
 import chestClean from "./assets/fx/chest-closed-clean.webp";
 // where the sand meets the chest, as a fraction of the desert frame; the station's 3D chest stands on it too
 if (typeof document !== "undefined") document.documentElement.style.setProperty("--ground-f", String(GROUND_F));
@@ -555,6 +557,7 @@ function Gate({ onEnter }) {
           chest={{
             src: chestClean,
             buried: beat < 2,
+            locks: 0,
             children: (
               <>
                 <span className="cine-glint" />
@@ -847,6 +850,19 @@ function TypeCase({ completed }) {
 
 // Inside a room, the header holds the name of the team investigating that room (each room its own team).
 const RoomTeam = createContext(null);
+// the letters found so far ({ lockId: letter }), for the lock meter in every header
+const Progress = createContext(null);
+
+// Twelve small padlocks: copper while locked, glowing gold once open. Always in the header.
+function LockMeter() {
+  const completed = useContext(Progress) || {};
+  const n = Object.keys(completed).length;
+  return (
+    <span className="lock-meter" role="img" aria-label={`${n} מתוך 12 מנעולים נפתחו`}>
+      {LOCKS.map((lock) => <Padlock key={lock.id} open={Boolean(completed[lock.id])} />)}
+    </span>
+  );
+}
 
 function ArchiveHeader({ name, completedCount, onMap }) {
   const team = useContext(RoomTeam);
@@ -858,6 +874,7 @@ function ArchiveHeader({ name, completedCount, onMap }) {
       </div>
       <div className="header-status">{team ? <span className="header-team"><small>חדר {team.lockId}</small><b>{team.value.trim() || "צוות החקירה"}</b></span> : <span>{name || "צוות החקירה"}</span>}</div>
       <div className="header-progress">
+        <LockMeter />
         <span>נפתחו <b>{completedCount}</b> · נותרו <b>{12 - completedCount}</b></span>
         {onMap && <button type="button" className="header-map" onClick={onMap}>אל התיבה</button>}
       </div>
@@ -1409,7 +1426,9 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
     sound.play(moment.sfx);
     moment.lines.forEach((_, i) => at(400 + i * step, () => setLine(i + 1)));
     const t = 400 + moment.lines.length * step;
-    at(t, () => { setPhase(1); sound.play("unlock"); sound.play("lockChord"); });
+    at(t, () => { setPhase(1); sound.play("mechanism"); });
+    // the shackle springs open: a click, sparks and a gentle shake of the ground
+    at(t + (quick ? 0 : 380), () => { sound.play("unlock"); sound.play("spark"); sound.play("lockChord"); });
     at(t + (quick ? 50 : 1600), () => {
       const k = plateRef.current?.getBoundingClientRect();
       const g = slotRef.current?.getBoundingClientRect();
@@ -1442,6 +1461,13 @@ function KeyReveal({ lock, completed, team, onMap, onNext }) {
       <div className="unlock-lines" aria-live="polite">
         {moment.lines.slice(0, line).map((text, i) => <p key={i} className={i === moment.lines.length - 1 ? "is-last" : ""}>{text}</p>)}
       </div>
+
+      {phase === 1 && (
+        <div className="unlock-lock" aria-hidden="true">
+          <Padlock className="unlock-padlock" />
+          <Sparks className="unlock-sparks" count={90} delay={380} />
+        </div>
+      )}
 
       {phase >= 1 && phase < 3 && (
         <div className={`unlock-plate ${phase >= 2 ? "is-flying" : ""}`} ref={plateRef} style={{ "--dx": `${flight.dx}px`, "--dy": `${flight.dy}px` }} aria-hidden="true">
@@ -1617,23 +1643,29 @@ function TreasureScreen({ state, onMap }) {
     const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
     setPhase(0);
     setLit(0);
-    sound.play("swell");
-    for (let i = 1; i <= 12; i += 1) at(500 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) sound.play("lockChord"); });
-    at(4200, () => { setPhase(1); sound.play("chest"); });
-    at(7600, () => {
+    setSky("night", 1200);
+    // a moment of silence in the dark desert night, and then the twelve locks open one by one
+    sound.hush(1.2);
+    at(1200, () => sound.play("swell"));
+    for (let i = 1; i <= 12; i += 1) at(1100 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) { sound.play("lockChord"); sound.play("spark"); } });
+    // the lid rises with the first light: the night turns to dawn over six seconds
+    at(4600, () => { setPhase(1); sound.play("chest"); setSky("dawn", 6000); });
+    at(8000, () => {
       setPhase(2);
       sound.play("page");
       narrate(`עם הקרן הראשונה של השחר, המכסה עלה לאט. ובתוך התיבה, מעל הזהב, חיכתה מגילה עתיקה. בני, מה אני מבקש מכם? שתהיו אוהבים זה את זה, ומכבדים זה את זה. האוצר האמיתי הוא אהבה. האוצר האמיתי הוא כבוד. והאוצר האמיתי הוא הלב הטוב.`);
     });
-    at(10500, () => setPhase(3));
+    at(10900, () => setPhase(3));
     return () => { alive = false; timers.forEach(window.clearTimeout); };
   }, [run]);
+  useEffect(() => () => setSky(null), []);
 
   return (
     <main className={`screen screen-treasure phase-${phase}`} dir="rtl" id="main-content" tabIndex="-1">
       <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
       <section className="treasure-stage" aria-label="פתיחת התיבה">
         {phase >= 1 && <LightBurst intensity={0.6} />}
+        {phase >= 1 && <Sparks className="treasure-sparks" y={0.42} count={120} spread={1.2} />}
         <Chest completed={phase >= 1 ? state.completed : {}} lit={lit} open={phase >= 1} size="hero" />
         <div className="treasure-label">{phase === 0 ? `${lit} / 12 מנעולים נפתחים...` : "כל 12 המנעולים נפתחו"}</div>
       </section>
@@ -1890,7 +1922,7 @@ function App() {
         : <Atmosphere key={`${atmosphere.photo}-${atmosphere.tone}`} {...atmosphere} />}
       {lantern && <Lantern strength={state.screen === "map" ? 0.35 + (keysFound - 9) * 0.1 : 0.5} />}
       {storageWarning && <div className="storage-warning" role="status" aria-live="polite">{storageWarning}</div>}
-      <div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div>
+      <Progress.Provider value={state.completed}><div className="scene-stage" key={sceneKey} data-screen={state.screen} data-room={state.screen === "room" ? state.activeLockId : undefined} style={state.screen === "room" ? { ...gateStyle(state.activeLockId), ...roomPaletteStyle(state.activeLockId) } : undefined}>{screen}</div></Progress.Provider>
       {!isStorming() && <div className="scene-curtain" key={`curtain-${sceneKey}`} aria-hidden="true" />}
       <SandStorm />
       <SoundHud />
