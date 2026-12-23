@@ -57,7 +57,7 @@
 
 /* ---------- 1. sky and sun ---------- */
 .dw-sky {
-  height: auto; min-height: 100dvh;
+  width: calc(max(100vw, 177.7778dvh) + 60px); height: auto; min-height: calc(100dvh + 40px); bottom: -20px;
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 28%, var(--sky-low) 46%, var(--sky-horizon) 56%, var(--sky-horizon) 100%);
 }
 .dw-sun { position: absolute; left: var(--sun-x); top: var(--sun-y); width: 0; height: 0; }
@@ -245,3 +245,15 @@
 
 /* the dash between the two parts of the title is read aloud, but on its own line it is not shown */
 .dw-sr-dash { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* =====================================================================
+   Stage 2: depth. Each layer follows the eye by its --depth; the whole scene breathes in slowly.
+   ===================================================================== */
+.dw-kb { position: absolute; inset: 0; transform-origin: 50% 62%; animation: dw-kenburns 40s ease-in-out infinite alternate; }
+@keyframes dw-kenburns { from { transform: scale(1); } to { transform: scale(1.06); } }
+/* the terrain is drawn past the frame's edges and the sky is wider than the screen, so no edge shows when they move */
+.dw-layer { transform: translate3d(calc(var(--px, 0) * var(--depth, 0) * -25px), calc(var(--py, 0) * var(--depth, 0) * -12px), 0); }
+@media (prefers-reduced-motion: reduce) {
+  .dw-kb { animation: none; }
+  .dw-layer { transform: none; }
+}

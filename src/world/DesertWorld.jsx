@@ -8,7 +8,9 @@
 //   or separate layers (transparent WebP or PNG, 16:9, aligned to the bottom):
 //   sky.webp  mountains.webp  dunes.webp  foreground.webp
 // When a file is not there, that layer stays SVG.
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
+import { onFrame, reducedMotion } from "./loop.js";
+import { look, startLooking } from "./motion.js";
 import { VW, VH, ridgePath, ridgeFacets, duneRow, ripples, pebbles } from "./terrain.js";
 import { grainUrl } from "./grain.js";
 
@@ -213,32 +215,52 @@ function SandLip() {
   );
 }
 
+// The world eases toward where the viewer looks; every layer moves by its --depth
+// (the sky about 3 px, the near sand about 25 px). Nothing moves with reduced motion.
+function useParallax(ref) {
+  useEffect(() => {
+    if (reducedMotion()) return undefined;
+    startLooking();
+    let x = 0; let y = 0;
+    return onFrame((dt) => {
+      const k = 1 - Math.exp(-dt * 3.2);
+      x += (look.x - x) * k; y += (look.y - y) * k;
+      const el = ref.current;
+      if (el) { el.style.setProperty("--px", x.toFixed(4)); el.style.setProperty("--py", y.toFixed(4)); }
+    });
+  }, [ref]);
+}
+
 export function DesertWorld({ chest, className = "", children }) {
+  const ref = useRef(null);
+  useParallax(ref);
   const photos = PHOTOS;
   const whole = photos.desert;
   const style = { "--ground-x": `${(CHEST_X / VW) * 100}%`, "--ground-y": `${(GROUND_Y / VH) * 100}%` };
   return (
-    <div className={`dw ${whole ? "has-photo" : ""} ${className}`} style={style} aria-hidden="true">
-      <div className="dw-layer dw-l1" style={{ "--depth": 0.12 }}>
-        <div className="dw-sky">{photos.sky && !whole && <img className="dw-photo" src={photos.sky} alt="" />}</div>
-        <div className="dw-sun"><i className="dw-sun-halo" /><i className="dw-sun-disc" /></div>
-      </div>
-      <div className="dw-layer dw-l2" style={{ "--depth": 0.25 }}>
-        <div className="dw-frame">{!whole && (photos.mountains ? <img className="dw-photo" src={photos.mountains} alt="" /> : <Mountains />)}</div>
-      </div>
-      <div className="dw-layer dw-l3" style={{ "--depth": 0.45 }}>
-        {whole ? <img className="dw-photo dw-photo-whole" src={whole} alt="" /> : (
-          <div className="dw-frame">{photos.dunes ? <img className="dw-photo" src={photos.dunes} alt="" /> : <Dunes />}</div>
-        )}
-      </div>
-      <div className="dw-layer dw-l4" style={{ "--depth": 0.62 }}>
-        <div className="dw-frame">
-          {chest && <DesertChest {...chest} />}
-          {children}
+    <div ref={ref} className={`dw ${whole ? "has-photo" : ""} ${className}`} style={style} aria-hidden="true">
+      <div className="dw-kb">
+        <div className="dw-layer dw-l1" style={{ "--depth": 0.12 }}>
+          <div className="dw-sky">{photos.sky && !whole && <img className="dw-photo" src={photos.sky} alt="" />}</div>
+          <div className="dw-sun"><i className="dw-sun-halo" /><i className="dw-sun-disc" /></div>
         </div>
-      </div>
-      <div className="dw-layer dw-l5" style={{ "--depth": 1 }}>
-        {!whole && <div className="dw-frame">{photos.foreground ? <img className="dw-photo" src={photos.foreground} alt="" /> : <Near />}</div>}
+        <div className="dw-layer dw-l2" style={{ "--depth": 0.25 }}>
+          <div className="dw-frame">{!whole && (photos.mountains ? <img className="dw-photo" src={photos.mountains} alt="" /> : <Mountains />)}</div>
+        </div>
+        <div className="dw-layer dw-l3" style={{ "--depth": 0.45 }}>
+          {whole ? <img className="dw-photo dw-photo-whole" src={whole} alt="" /> : (
+            <div className="dw-frame">{photos.dunes ? <img className="dw-photo" src={photos.dunes} alt="" /> : <Dunes />}</div>
+          )}
+        </div>
+        <div className="dw-layer dw-l4" style={{ "--depth": 0.62 }}>
+          <div className="dw-frame">
+            {chest && <DesertChest {...chest} />}
+            {children}
+          </div>
+        </div>
+        <div className="dw-layer dw-l5" style={{ "--depth": 1 }}>
+          {!whole && <div className="dw-frame">{photos.foreground ? <img className="dw-photo" src={photos.foreground} alt="" /> : <Near />}</div>}
+        </div>
       </div>
       <div className="dw-grade" />
       <div className="dw-vignette" />
