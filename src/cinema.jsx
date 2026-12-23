@@ -312,14 +312,14 @@ export function SoundHud() {
   };
   return (
     <div className="sound-hud" role="toolbar" aria-label="קול ותצוגה">
-      <button type="button" className={prefs.music ? "is-on" : ""} onClick={() => toggle("music")} aria-pressed={prefs.music} title="מוזיקה"><span aria-hidden="true">♫</span><small>מוזיקה</small></button>
-      <button type="button" className={prefs.sfx ? "is-on" : ""} onClick={() => toggle("sfx")} aria-pressed={prefs.sfx} title="אפקטים"><span aria-hidden="true">✧</span><small>אפקטים</small></button>
-      {voiceOk && <button type="button" className={prefs.voice ? "is-on" : ""} onClick={() => toggle("voice")} aria-pressed={prefs.voice} title="קריינות"><span aria-hidden="true">❝</span><small>קריינות</small></button>}
+      <button type="button" className={prefs.music ? "is-on" : ""} onClick={() => toggle("music")} aria-pressed={prefs.music} aria-label="מוזיקה" title="מוזיקה"><span aria-hidden="true">♫</span><small>מוזיקה</small></button>
+      <button type="button" className={prefs.sfx ? "is-on" : ""} onClick={() => toggle("sfx")} aria-pressed={prefs.sfx} aria-label="אפקטים" title="אפקטים"><span aria-hidden="true">✧</span><small>אפקטים</small></button>
+      {voiceOk && <button type="button" className={prefs.voice ? "is-on" : ""} onClick={() => toggle("voice")} aria-pressed={prefs.voice} aria-label="קריינות" title="קריינות"><span aria-hidden="true">❝</span><small>קריינות</small></button>}
       <label className="hud-volume" title="עוצמת קול">
         <span aria-hidden="true">{(prefs.volume ?? 0.85) === 0 ? "🔇" : "🔊"}</span>
         <input type="range" min="0" max="1" step="0.05" value={prefs.volume ?? 0.85} onChange={(event) => { sound.init(); sound.setVolume(event.target.value); }} aria-label="עוצמת קול" />
       </label>
-      <button type="button" onClick={fullscreen} title="מסך מלא"><span aria-hidden="true">⛶</span><small>מסך מלא</small></button>
+      <button type="button" onClick={fullscreen} aria-label="מסך מלא" title="מסך מלא"><span aria-hidden="true">⛶</span><small>מסך מלא</small></button>
     </div>
   );
 }

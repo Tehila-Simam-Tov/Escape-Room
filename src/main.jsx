@@ -1749,6 +1749,25 @@ function App() {
     return () => document.removeEventListener("click", clickSound, true);
   }, []);
 
+  // A very soft brass tick when the pointer comes over a button (mouse only, never more than one in 140 ms).
+  useEffect(() => {
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return undefined;
+    let last = 0;
+    let current = null;
+    const onOver = (event) => {
+      const button = event.target.closest?.(".primary-button, .ghost-button, .sound-hud button, .answer-option, .cine-start");
+      if (button === current) return;
+      current = button;
+      if (!button || button.disabled) return;
+      const now = performance.now();
+      if (now - last < 140) return;
+      last = now;
+      sound.play("hover");
+    };
+    document.addEventListener("pointerover", onOver, { passive: true });
+    return () => document.removeEventListener("pointerover", onOver);
+  }, []);
+
   // Success / failure sounds follow the feedback that appears on screen.
   useEffect(() => {
     let last = 0;
