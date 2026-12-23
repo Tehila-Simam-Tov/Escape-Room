@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { sound, narrate, stopNarration } from "../audio.js";
 import { GoldenKey, FX } from "./GateArt.jsx";
-import gearsPhoto from "../../img/pictures_image9.png";
-import clocksPhoto from "../../img/pictures_image24.png";
+import gearsPhoto from "../../img/pictures_image9.webp";
+import clocksPhoto from "../../img/pictures_image24.webp";
 
 // Room 4 (זריזות): a real arcade game. Objects fall and fly across a clockwork room.
 // The rules are those of the original activity:

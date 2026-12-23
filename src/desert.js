@@ -1,11 +1,11 @@
 // Real photographs of the Judean Desert (Wikimedia Commons) used as cinematic backdrops.
-import plain from "../img/desert/plain.jpg";
-import plateau from "../img/desert/plateau.jpg";
-import hills from "../img/desert/hills.jpg";
-import canyon from "../img/desert/canyon.jpg";
-import palms from "../img/desert/palms.jpg";
-import wadi from "../img/desert/wadi.jpg";
-import spring from "../img/desert/spring.jpg";
+import plain from "../img/desert/plain.webp";
+import plateau from "../img/desert/plateau.webp";
+import hills from "../img/desert/hills.webp";
+import canyon from "../img/desert/canyon.webp";
+import palms from "../img/desert/palms.webp";
+import wadi from "../img/desert/wadi.webp";
+import spring from "../img/desert/spring.webp";
 
 export const DESERT = { plain, plateau, hills, canyon, palms, wadi, spring };
 

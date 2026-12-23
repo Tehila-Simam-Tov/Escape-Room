@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Face } from "./Face.jsx";
 import { FACE_FILES } from "./content.js";
 import { sound, stopNarration } from "../audio.js";
-import brassPhoto from "../../img/pictures_image9.png";
+import brassPhoto from "../../img/pictures_image9.webp";
 import deskPhoto from "../../NEW IMG/xa-ly44HaR9fVRddqCk-BuTQHCA7oavLIeKCtu1DRwescKWcqinz1klIhrQKgASAIO7Ru_gsy0SKRGlRfK6nLEqzSgEudkDfdpNMLeUdu30YuHC2OERDKDUcSPtkzqTZMYwLGxvLC5tucqyY_poYds_h71MPA_xSE4miDqerr-05s_vOZaHksm0bKWZQ1jWm.jpg";
 
 // The big picture area of a question. `solved` turns on the reveal, `misses` softens a close-up as a hint.

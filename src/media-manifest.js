@@ -8,20 +8,20 @@
 // (Ctrl+Shift+M), without editing code.
 import { DESERT } from "./desert.js";
 import { loadOverrides, cleanLink } from "./overrides.js";
-import room01 from "../img/pictures-extra_image2.png";
-import room02 from "../img/pictures-extra_image3.png";
-import room03 from "../img/pictures-extra_image5.png";
-import room04 from "../img/pictures_image9.png";
-import room05 from "../img/escape-room_image2.png";
-import room06 from "../img/pictures_image16.png";
-import room07 from "../img/escape-room_image25.png";
-import room08 from "../img/pictures_image7.png";
-import room09 from "../img/pictures_image11.png";
-import room10 from "../img/pictures_image15.png";
-import room11 from "../img/escape-room_image20.png";
-import room12 from "../img/pictures_image22.png";
-import stationImage from "../img/pictures_image1.png";
-import scrollImage from "../img/pictures_image6.png";
+import room01 from "../img/pictures-extra_image2.webp";
+import room02 from "../img/pictures-extra_image3.webp";
+import room03 from "../img/pictures-extra_image5.webp";
+import room04 from "../img/pictures_image9.webp";
+import room05 from "../img/escape-room_image2.webp";
+import room06 from "../img/pictures_image16.webp";
+import room07 from "../img/escape-room_image25.webp";
+import room08 from "../img/pictures_image7.webp";
+import room09 from "../img/pictures_image11.webp";
+import room10 from "../img/pictures_image15.webp";
+import room11 from "../img/escape-room_image20.webp";
+import room12 from "../img/pictures_image22.webp";
+import stationImage from "../img/pictures_image1.webp";
+import scrollImage from "../img/pictures_image6.webp";
 
 const BASE = import.meta.env.BASE_URL;
 const PUBLIC = (path) => `${BASE}${path}`;

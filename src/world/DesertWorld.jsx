@@ -191,7 +191,8 @@ function SandLip() {
     + `C${x + 20},${g - 25} ${x + 38},${g - 31} ${x + 70},${g - 28} C${x + 100},${g - 25} ${x + 120},${g - 20} ${x + 150},${g - 18} `
     + `C${x + 210},${g - 12} ${x + 280},${g + 6} ${x + 380},${g + 34} L${x + 380},${VH + 60} L${x - 360},${VH + 60} Z`;
   // the crest of the heap catches the sun on its right; its left side falls into the chest's shadow
-  const ridge = `M${x - 110},${g - 20} C${x - 50},${g - 26} ${x + 20},${g - 27} ${x + 70},${g - 27} C${x + 110},${g - 23} ${x + 160},${g - 17} ${x + 230},${g - 6}`;
+  // (only beyond the chest's right side: right at the foot of the chest the sand lies in its shadow)
+  const ridge = `M${x + 150},${g - 18} C${x + 190},${g - 14} ${x + 230},${g - 6} ${x + 290},${g + 10}`;
   return (
     <svg className="dw-svg dw-lip" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>

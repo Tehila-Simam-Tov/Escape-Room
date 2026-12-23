@@ -72,11 +72,11 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
 .c3-wood {
   background-image:
     linear-gradient(rgba(25, 10, 2, var(--shade)), rgba(25, 10, 2, var(--shade))),
-    url("../img/escape-room_image11.png");
+    url("../img/escape-room_image11.webp");
   background-size: auto, cover;
   background-position: center, center 40%;
 }
-.c3-slat { background-image: linear-gradient(rgba(25, 10, 2, var(--shade)), rgba(25, 10, 2, var(--shade))), url("../img/escape-room_image11.png"); background-size: auto, 100% 600%; }
+.c3-slat { background-image: linear-gradient(rgba(25, 10, 2, var(--shade)), rgba(25, 10, 2, var(--shade))), url("../img/escape-room_image11.webp"); background-size: auto, 100% 600%; }
 
 /* scene transitions: the camera pushes into a room */
 .scene-stage[data-screen="room"] { animation: room-enter 1.25s cubic-bezier(.2, .7, .2, 1) both; }
@@ -375,7 +375,7 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
 .magic-window img { border-radius: 200px 200px 8px 8px / 120px 120px 8px 8px; }
 .window-arch {
   position: absolute; z-index: 2; top: -30px; left: 50%; width: 120px; height: 46px; transform: translateX(-50%);
-  background: url("../img/escape-room_image11.png") center 18% / 300% auto;
+  background: url("../img/escape-room_image11.webp") center 18% / 300% auto;
   border-radius: 60px 60px 8px 8px; box-shadow: 0 0 0 3px #ffd25a, 0 0 24px rgba(255, 210, 110, .8);
 }
 .illusion-nudge {
@@ -537,12 +537,12 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
   background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(105, 81, 59, .38) 45%, rgba(92, 70, 50, .5));
   box-shadow: 0 0 0 3px #ffe3a0, 0 0 0 7px var(--gate-a, #ffb347), 0 40px 80px -30px rgba(27, 20, 13, .9);
 }
-.xw-desk::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../img/pictures_image7.png") center / cover; opacity: .35; filter: saturate(1.4) blur(1px); }
+.xw-desk::before { content: ""; position: absolute; inset: 0; z-index: -1; background: url("../img/pictures_image7.webp") center / cover; opacity: .35; filter: saturate(1.4) blur(1px); }
 .xw-desk .light-burst { z-index: 0; }
 .xw-board-wrap { position: relative; z-index: 1; }
 .xw-board {
   position: relative; padding: 52px 22px 24px; border-radius: 16px; color: #2a2118;
-  background: linear-gradient(rgba(255, 250, 235, .82), rgba(255, 244, 214, .86)), url("../img/pictures_image6.png") center / cover;
+  background: linear-gradient(rgba(255, 250, 235, .82), rgba(255, 244, 214, .86)), url("../img/pictures_image6.webp") center / cover;
   box-shadow: 0 0 0 6px #ffd25a, 0 0 0 9px #b8741a, 0 0 0 12px #ffe9a8, 0 30px 60px -20px rgba(21, 15, 10, .75);
   transform: perspective(1500px) rotateX(5deg); transition: box-shadow 1s, transform 1.4s;
 }
@@ -571,7 +571,7 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
 .xw-cell.is-lit { animation: cell-lit .9s cubic-bezier(.3, 1.6, .5, 1) both; background: radial-gradient(circle at 50% 35%, #fff, #ffe07a 60%, #ffb347); box-shadow: 0 0 30px 8px rgba(255, 200, 80, .95); color: #6a1e00; }
 .xw-board.is-glowing .xw-cell.has-letter { background: linear-gradient(160deg, #fffef6, #fff0c4); box-shadow: 0 0 14px rgba(255, 210, 110, .7); }
 .xw-drawer { position: relative; width: 70%; height: 0; margin: 0 auto; overflow: hidden; display: grid; place-items: center; border-radius: 0 0 18px 18px;
-  background: linear-gradient(rgba(40, 16, 2, .35), rgba(40, 16, 2, .55)), url("../img/escape-room_image11.png") center / cover;
+  background: linear-gradient(rgba(40, 16, 2, .35), rgba(40, 16, 2, .55)), url("../img/escape-room_image11.webp") center / cover;
   box-shadow: inset 0 14px 30px rgba(20, 6, 0, .7), 0 20px 40px -14px rgba(21, 15, 10, .8); transition: height 1.2s cubic-bezier(.2, .7, .2, 1); }
 .xw-drawer.is-open { height: 150px; }
 .xw-drawer-light { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 60%, rgba(255, 245, 200, .95), rgba(255, 200, 90, .4) 40%, transparent 70%); mix-blend-mode: screen; animation: glow-pulse 2s ease-in-out infinite; }
