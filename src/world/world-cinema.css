@@ -257,3 +257,45 @@
   .dw-kb { animation: none; }
   .dw-layer { transform: none; }
 }
+
+/* =====================================================================
+   Stage 3: the air. Wind-blown sand, light shafts with glittering dust, heat shimmer, film.
+   ===================================================================== */
+.dw-defs { position: absolute; width: 0; height: 0; }
+.dw-sand { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dw.has-heat .dw-l2 .dw-frame { filter: url(#dw-heat); }
+
+.dw-rays { position: absolute; left: var(--sun-x); top: var(--sun-y); width: 0; height: 0; opacity: calc(1 - var(--night, 0)); }
+.dw-rays i {
+  position: absolute; left: 0; top: 0; width: 150vmax; height: var(--w, 9vmin); margin-top: calc(var(--w, 9vmin) / -2);
+  transform-origin: 0 50%; transform: rotate(var(--a, 150deg));
+  background: linear-gradient(90deg, rgba(255, 244, 210, .34), rgba(255, 232, 180, .12) 40%, transparent 78%);
+  filter: blur(10px); opacity: .5;
+  animation: dw-ray-breathe var(--d, 13s) ease-in-out var(--delay, 0s) infinite alternate;
+}
+.dw-rays i:nth-child(1) { --a: 146deg; --w: 7vmin; --d: 12s; }
+.dw-rays i:nth-child(2) { --a: 156deg; --w: 13vmin; --d: 16s; --delay: -5s; }
+.dw-rays i:nth-child(3) { --a: 166deg; --w: 6vmin; --d: 11s; --delay: -2s; }
+.dw-rays i:nth-child(4) { --a: 137deg; --w: 10vmin; --d: 15s; --delay: -8s; }
+.dw-rays i:nth-child(5) { --a: 176deg; --w: 8vmin; --d: 14s; --delay: -11s; }
+@keyframes dw-ray-breathe { from { opacity: .18; } to { opacity: .62; } }
+
+/* the flare: three faint discs on the line from the sun through the middle of the frame, moving against the eye */
+.dw-flare { position: absolute; inset: 0; pointer-events: none; opacity: calc(.9 - var(--night, 0)); transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 8px), 0); }
+.dw-flare i { position: absolute; border-radius: 50%; translate: -50% -50%; }
+.dw-flare i:nth-child(1) { left: calc(var(--sun-x) + (50% - var(--sun-x)) * .55); top: calc(var(--sun-y) + (50% - var(--sun-y)) * .55); width: 7vmin; height: 7vmin; background: radial-gradient(circle, rgba(255, 236, 190, .14), transparent 70%); }
+.dw-flare i:nth-child(2) { left: calc(var(--sun-x) + (50% - var(--sun-x)) * .9); top: calc(var(--sun-y) + (50% - var(--sun-y)) * .9); width: 3vmin; height: 3vmin; background: rgba(190, 220, 255, .08); box-shadow: 0 0 0 1px rgba(255, 240, 210, .06); }
+.dw-flare i:nth-child(3) { left: calc(var(--sun-x) + (50% - var(--sun-x)) * 1.35); top: calc(var(--sun-y) + (50% - var(--sun-y)) * 1.35); width: 12vmin; height: 12vmin; background: radial-gradient(circle, transparent 55%, rgba(255, 214, 150, .08) 66%, transparent 72%); }
+
+/* film grain: a tile that jumps a few pixels a few times a second (moved, not repainted) */
+.dw-film {
+  position: absolute; inset: -96px; background-size: 192px 192px; opacity: .07; pointer-events: none;
+  animation: dw-grain 1.2s steps(6) infinite;
+}
+@keyframes dw-grain {
+  0% { transform: translate(0, 0); } 17% { transform: translate(-37px, 21px); } 33% { transform: translate(18px, -44px); }
+  50% { transform: translate(-61px, -9px); } 67% { transform: translate(43px, 33px); } 83% { transform: translate(-12px, 58px); } 100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dw-rays i, .dw-film { animation: none; }
+}

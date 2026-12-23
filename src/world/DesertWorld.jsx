@@ -8,9 +8,10 @@
 //   or separate layers (transparent WebP or PNG, 16:9, aligned to the bottom):
 //   sky.webp  mountains.webp  dunes.webp  foreground.webp
 // When a file is not there, that layer stays SVG.
-import React, { useEffect, useMemo, useRef } from "react";
-import { onFrame, reducedMotion } from "./loop.js";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { onFrame, reducedMotion, isLow, onQuality } from "./loop.js";
 import { look, startLooking } from "./motion.js";
+import { SandField, SunRays, HeatFilter, FilmGrain } from "./Atmos.jsx";
 import { VW, VH, ridgePath, ridgeFacets, duneRow, ripples, pebbles } from "./terrain.js";
 import { grainUrl } from "./grain.js";
 
@@ -138,13 +139,15 @@ function Dunes() {
         <SandGradients p="dw-d" />
         <Grain id="dw-d-grain-big" scale={6} opacity={0.5} />
         <Grain id="dw-d-grain" scale={1} opacity={0.55} />
-        <linearGradient id="dw-d-haze" gradientUnits="userSpaceOnUse" x1="0" y1="470" x2="0" y2="640">
-          <stop offset="0" style={{ stopColor: "var(--haze)", stopOpacity: 0.55 }} />
+        {/* haze on the horizon only: it rises out of nothing above the far dunes and thins out toward the near ones */}
+        <linearGradient id="dw-d-haze" gradientUnits="userSpaceOnUse" x1="0" y1="440" x2="0" y2="640">
+          <stop offset="0" style={{ stopColor: "var(--haze)", stopOpacity: 0 }} />
+          <stop offset=".3" style={{ stopColor: "var(--haze)", stopOpacity: 0.5 }} />
           <stop offset="1" style={{ stopColor: "var(--haze)", stopOpacity: 0 }} />
         </linearGradient>
       </defs>
       <Row row={BACK} p="dw-d" fill="dw-d-back" seed={3} grain="dw-d-grain" shadowOpacity={0.55} rip={{ from: 8, gap: 5, count: 16, amp: 1.2, width: 0.9, grow: 1.05 }} />
-      <rect x="-100" y="0" width={VW + 200} height={VH} fill="url(#dw-d-haze)" />
+      <rect x="-100" y="440" width={VW + 200} height="200" fill="url(#dw-d-haze)" />
       <Row row={FRONT} p="dw-d" fill="dw-d-front" seed={7} grain="dw-d-grain" rip={{ from: 10, gap: 7, count: 42, amp: 2.4, width: 1.2, grow: 1.035 }} />
     </svg>
   );
@@ -234,11 +237,15 @@ function useParallax(ref) {
 export function DesertWorld({ chest, className = "", children }) {
   const ref = useRef(null);
   useParallax(ref);
+  // heat shimmer only where the device can afford it, and never with reduced motion
+  const [heat, setHeat] = useState(() => !reducedMotion() && !isLow());
+  useEffect(() => onQuality(() => setHeat(false)), []);
   const photos = PHOTOS;
   const whole = photos.desert;
   const style = { "--ground-x": `${(CHEST_X / VW) * 100}%`, "--ground-y": `${(GROUND_Y / VH) * 100}%` };
   return (
-    <div ref={ref} className={`dw ${whole ? "has-photo" : ""} ${className}`} style={style} aria-hidden="true">
+    <div ref={ref} className={`dw ${whole ? "has-photo" : ""} ${heat ? "has-heat" : ""} ${className}`} style={style} aria-hidden="true">
+      <HeatFilter />
       <div className="dw-kb">
         <div className="dw-layer dw-l1" style={{ "--depth": 0.12 }}>
           <div className="dw-sky">{photos.sky && !whole && <img className="dw-photo" src={photos.sky} alt="" />}</div>
@@ -252,6 +259,7 @@ export function DesertWorld({ chest, className = "", children }) {
             <div className="dw-frame">{photos.dunes ? <img className="dw-photo" src={photos.dunes} alt="" /> : <Dunes />}</div>
           )}
         </div>
+        <div className="dw-layer dw-lrays" style={{ "--depth": 0.3 }}><SunRays /></div>
         <div className="dw-layer dw-l4" style={{ "--depth": 0.62 }}>
           <div className="dw-frame">
             {chest && <DesertChest {...chest} />}
@@ -262,8 +270,10 @@ export function DesertWorld({ chest, className = "", children }) {
           {!whole && <div className="dw-frame">{photos.foreground ? <img className="dw-photo" src={photos.foreground} alt="" /> : <Near />}</div>}
         </div>
       </div>
+      <SandField />
       <div className="dw-grade" />
       <div className="dw-vignette" />
+      <FilmGrain />
     </div>
   );
 }

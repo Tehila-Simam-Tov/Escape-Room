@@ -56,11 +56,13 @@ export function SandTitle({ targetRef, onFormed }) {
       };
     });
 
+    // real elapsed time (not summed frames), so the title forms on time even when frames are slow
+    const t0 = performance.now();
     let t = 0;
     let formed = false;
     const ease = (x) => 1 - (1 - x) ** 3;
-    const stop = onFrame((dt) => {
-      t += dt;
+    const stop = onFrame((dt, now) => {
+      t = (now - t0) / 1000;
       ctx.clearRect(0, 0, size.w, size.h);
       const settleAt = 2.6;
       const fade = Math.max(0, Math.min(1, (t - settleAt) / 1.1));
