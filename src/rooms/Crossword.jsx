@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { sound, narrate } from "../audio.js";
 import { GoldenKey } from "./GateArt.jsx";
 import { LightBurst } from "../cinema.jsx";
+import { CROSSWORD_LINE } from "./narration-lines.js";
 
 // Room 8: the crossword. Same clues, same answers, same check as before (type the whole word).
 // The first letter of every answer sits in the golden column; read top to bottom they spell
@@ -53,7 +54,7 @@ export function Crossword({ lock, header, heading, onMap, onComplete }) {
     rows.forEach((_, i) => at(700 + i * 280, () => { setLit(i + 1); sound.bell(i); }));
     const end = 700 + rows.length * 280;
     at(end + 300, () => { setStage("phrase"); sound.play("fanfare"); sound.play("magic"); });
-    at(end + 900, () => narrate("תמר בת מצווה! התשבץ כולו מאיר, והתא הסודי נפתח."));
+    at(end + 900, () => narrate(CROSSWORD_LINE));
     at(end + 2200, () => { setStage("drawer"); sound.play("chest"); });
     at(end + 4200, () => setStage("done"));
     return () => timers.forEach(window.clearTimeout);

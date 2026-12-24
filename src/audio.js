@@ -552,10 +552,13 @@ class SoundEngine {
     g.gain.setTargetAtTime(1, t + seconds, 1.2);
   }
 
-  // Lowers the background music under narration (or almost silences it for a song clip).
-  duckMusic(on, level = 0.35) {
+  // Lowers the background music under narration (or almost silences it for a song clip):
+  // down quickly before the voice starts, back up slowly after it ends.
+  duckMusic(on, level = 0.25) {
     if (!this.ctx) return;
-    this.duck.gain.setTargetAtTime(on ? level : 1, this.ctx.currentTime, 0.3);
+    const g = this.duck.gain;
+    g.cancelScheduledValues(this.ctx.currentTime);
+    g.setTargetAtTime(on ? level : 1, this.ctx.currentTime, on ? 0.25 : 0.9);
   }
 }
 
@@ -565,7 +568,8 @@ export const sound = new SoundEngine();
 // Every line is pre-recorded with a natural Hebrew voice (npm run narration → public/narration/*.mp3).
 // The browser's own speech voice is used only for a line that has no recording.
 
-const RECORDED = new Set(recorded);
+// text key → file name (public/narration/<name>.mp3)
+const RECORDED = new Map(Object.entries(Array.isArray(recorded) ? Object.fromEntries(recorded.map((k) => [k, k])) : recorded));
 const NARRATION_BASE = `${import.meta.env.BASE_URL}narration/`;
 
 let cachedVoice = null;
@@ -615,10 +619,23 @@ export function stopNarration() {
 // Plays the recording of a line, fading the music under it. Resolves true when it finished, false if stopped.
 function playRecording(key, token) {
   return new Promise((resolve) => {
-    const audio = new Audio(`${NARRATION_BASE}${key}.mp3`);
+    const audio = new Audio(`${NARRATION_BASE}${RECORDED.get(key)}.mp3`);
     player = audio;
     audio.volume = sound.prefs.volume ?? 0.85;
+    let settled = false;
+    let lastTime = -1;
+    let stalledFor = 0;
+    // Never wait forever: a file that does not start, or stops moving, ends the line (the game goes on).
+    const watchdog = window.setInterval(() => {
+      if (token !== speakToken) { end(false); return; }
+      if (audio.currentTime !== lastTime) { lastTime = audio.currentTime; stalledFor = 0; return; }
+      stalledFor += 1;
+      if (stalledFor >= 8) { audio.pause(); end(audio.currentTime > 0 ? true : null); }
+    }, 1000);
     const end = (ok) => {
+      if (settled) return;
+      settled = true;
+      window.clearInterval(watchdog);
       if (player === audio) player = null;
       if (token === speakToken) sound.duckMusic(false);
       resolve(ok);

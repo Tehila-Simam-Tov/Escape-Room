@@ -1,10 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration } from "./audio.js";
-import { Atmosphere, Chest, DesertScene, Particles, SoundHud } from "./cinema.jsx";
+import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
 import { ROOM_CONTENT } from "./rooms/content.js";
-import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES } from "./rooms/narration-lines.js";
+import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES, GATE_LINES, STORY_LINES, WAKE_LINE, CALL_LINE, CHEST_INTRO, BEFORE_OPEN_LINE } from "./rooms/narration-lines.js";
 import { Stage, IllusionStage, TrioStage } from "./rooms/Stage.jsx";
 import { GateEmblem, GoldenKey, GATE_THEMES, GATE_IMAGES, FX, gateStyle } from "./rooms/GateArt.jsx";
 import { RapidGame } from "./rooms/RapidGame.jsx";
@@ -43,96 +43,85 @@ const HEROINE = "תמר";
 // The placeholder shown instead of a picture that is missing.
 const MISSING_IMAGE = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E2016"/><stop offset="1" stop-color="#0E0A08"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><rect x="14" y="14" width="372" height="272" fill="none" stroke="#B88432" stroke-width="2" rx="8"/><text x="200" y="165" text-anchor="middle" font-size="56" fill="#DDA94B">✦</text></svg>')}`;
 
+// The opening story, word for word from the narration document (STORY_LINES, WAKE_LINE in narration-lines.js).
+// Two scenes lead up to what she noticed among the rocks (then the chest shot, Gate); the third, after the shot,
+// is the chest waking. `cls` keeps the look each scene had (scene-4 is the chest waking).
 const PROLOGUE = [
   {
-    time: "יום לפני בת המצווה",
-    title: "רוח מן המדבר",
+    time: "רגע לפני בת המצווה",
+    title: "במדבר יהודה",
     photo: DESERT.hills,
     tone: "day",
-    text: `השמש עמדה גבוה מעל הרי מדבר יהודה, והאוויר רטט מחום. בטיול המשפחתי, רגע לפני בת המצווה, ${HEROINE} שמעה צליל שלא שמעה מעולם — דק, רחוק, כמו פעמון של זהב. והוא קרא בשמה.`,
+    text: STORY_LINES[0],
   },
   {
-    time: "השעה 15:42",
-    title: "השביל שבין הצוקים",
+    time: "בין הסלעים",
+    title: "השקט של המדבר",
     photo: DESERT.hills,
     tone: "day",
-    // The same hills as the first scene, closer: the camera walks into the gully between the slopes.
+    // The same hills as the first scene, closer: the camera walks in among the rocks.
     frame: { size: "160%", pos: "85% 90%" },
-    text: "היא הלכה אחרי הצליל אל תוך ואדי צר. סלעים בצבע דבש התנשאו משני צדדיה, ויעל אחת עמדה על מדף סלע והביטה בה — כאילו מראה לה את הדרך. השביל טיפס במעלה הצוק — שביל שלא הופיע באף מפה.",
+    text: STORY_LINES[1],
   },
   {
-    time: "בלב הצוק",
-    title: "המערה הנסתרת",
-    photo: DESERT.plain,
-    tone: "day",
-    // The foot of the cliffs above the plain, where the cave is; the chest shot then pulls back to the whole plain.
-    frame: { size: "210%", pos: "62% 8%" },
-    text: `מאחורי סלע גדול נגלה פתח של מערה. בפנים היה קריר ושקט, ומתוך סדק בקיר בקע אור ענברי. ${HEROINE} הזיזה חול ואבנים — ואצבעותיה נגעו במתכת חמה.`,
-  },
-  {
-    time: "חבויה מאות שנים",
-    title: "התיבה",
-    photo: DESERT.plateau,
-    tone: "golden",
-    text: "תיבת עץ עתיקה, מכוסה אבק מדבר, ועל חזיתה שנים עשר מנעולים. על המכסה, חרוט באותיות זהב: ״לבת שתגיע ביום שבו תיכנס לעול מצוות.״",
-  },
-  {
-    time: "00:00:12",
+    time: "תיבה עתיקה",
     title: "התיבה מתעוררת",
-    photo: DESERT.hills,
+    photo: DESERT.plain,
     tone: "golden",
-    text: "כשנגעה במנעול הראשון, התיבה רעדה. קול עמוק עלה מתוכה והדהד בין הצוקים: ״זוהו 12 מנעולים. כל מנעול — מבחן. ניסיון פתיחה שגוי עלול למחוק את כל מה שנאסף...״",
+    chest: true,
+    cls: 4,
+    text: WAKE_LINE,
   },
 ];
 
 const STORY = {
   1: {
     chapter: `${HEROINE} מקרבת את הפנס אל דופן המערה. המנעול הראשון עשוי זכוכית עכורה, ובתוכה מרצדות תמונות מטושטשות של המדבר עצמו. ככל שמתבוננים — הפרטים הקטנים מתחילים לנשום.`,
-    reveal: "מי שמסתכל היטב מגלה דברים שאחרים מפספסים.",
+    reveal: "עין טובה אינה מסתפקת במבט ראשון. היא יודעת לגלות את מה שאחרים כמעט החמיצו.",
   },
   2: {
     chapter: "בגומחה שבקיר המערה, עטוף בבד פשתן ישן, מחכה יומן. הדפים צהובים מחול והכתב רועד — מישהו כתב כאן על אנשים שאיש לא שם לב אליהם.",
-    reveal: "קל לראות את מי שעומדת מולך. קשה יותר להבין מה עובר עליה.",
+    reveal: "רגישות אמיתית מתחילה כשנותנים מקום גם למה שלא נאמר.",
   },
   3: {
     chapter: "האדם שהחזיק במפתח השלישי לא אמר מילה. כל מה שהשאיר אחריו היו הבעות פנים. האם תוכלו לפענח אותן?",
-    reveal: "פנים מאירות פותחות לבבות עוד לפני שנאמרה מילה.",
+    reveal: "פנים מאירות יכולות לשנות את כל האווירה סביבנו.",
   },
   4: {
     chapter: "גלגלי שיניים מתחילים לנוע בתוך הסלע, ונורות ענבר נדלקות בזו אחר זו. מנגנון ההגנה של התיבה התעורר.",
-    reveal: "המפתח הרביעי שייך למי שאינה מחכה שההזדמנות תחלוף.",
+    reveal: "יש רגעים שבהם צריך לחשוב במהירות, לזהות את ההזדמנות ולפעול בזמן.",
   },
   5: {
     chapter: "בתיבה נמצאה הקלטה ישנה, אך הקובץ פגום. המילים התערבבו זו בזו.",
-    reveal: "המפתח החמישי ניתן למי שיודעת שלא כל דבר ששומעים צריך להעביר הלאה.",
+    reveal: "למילים יש כוח גדול. הן יכולות לבנות, לשמח ולקרב, ולכן חשוב לדעת לבחור אותן היטב.",
   },
   6: {
     chapter: "במעלה הצוק נפתחת מערה נוספת. לאורך הקירות עומדים כדי חרס עתיקים, ובתוכם ספרים שמורים בכבוד — אבל כל הכותרות נמחקו.",
-    reveal: "המפתח השישי שמור למי שמבינה שהאדם אינו חי רק לפי רצונו, אלא גם מתוך מחויבות לערכיו.",
+    reveal: "החכמה, הלימוד והקשר לתורה הם אוצרות שנשארים עם האדם לאורך כל הדרך.",
   },
   7: {
     chapter: "מגירה בארכיון נפתחת מעצמה, ומתוכה נופלים תיקים ישנים. השמות והמעשים התערבבו זה בזה.",
-    reveal: "מעשה חסד אמיתי משאיר חותם גם אחרי שנים רבות.",
+    reveal: "מעשה חסד אמיתי אינו נעלם כשהרגע חולף. הוא משאיר חותם.",
   },
   8: {
     chapter: "תשבץ המנעול: מורידים אות ומגלים סוד. בכל שורה חסרה אות אחת — ומי שתשלים את כולן, תגלה את המילים שהלוח שומר.",
-    reveal: "לפעמים כדי לקבל משהו גדול, צריך לדעת לוותר על משהו קטן.",
+    reveal: "לא כל ויתור הוא הפסד. לפעמים הוא בדיוק מה שמאפשר לכולם להרוויח.",
   },
   9: {
     chapter: "המנעול הזה נפתח רק למי שתדע למצוא את המשותף, ולא תתפתה לקחת את כל מה שנוצץ.",
-    reveal: "לא תמיד מי שאוסף יותר הוא מי שמחזיק באוצר הגדול ביותר.",
+    reveal: "יש מי שמחפש עוד ועוד, ויש מי שיודע לזהות את הערך במה שכבר נמצא בידיו.",
   },
   10: {
     chapter: "כל אדם נברא בצלם אלוקים. לכל פנים יש סיפור, ולכל אדם יש ערך.",
-    reveal: "לכל אדם יש ערך, ולכל פנים יש סיפור.",
+    reveal: "מי שיודעת לראות את האדם שמאחורי התמונה, מגלה עולם שלם.",
   },
   11: {
     chapter: `השמש שוקעת וצובעת את ההרים בוורוד ובזהב. ${HEROINE} חוזרת אל פתח המערה, ושם, על סלע שטוח, מונח ספר כבד הנעול באבזם נחושת — ספר הכללים של המדבר.`,
-    reveal: "המפתח הזה אינו נמצא בספרים בלבד. הוא נמצא בדרך שבה מתנהגים זה לזה.",
+    reveal: "דרך ארץ ניכרת בדרך שבה אנחנו מדברות, מתנהגות ומתייחסות לכל אדם.",
   },
   12: {
     chapter: "עברתם אחד עשר מבחנים. ראיתם, הקשבתם, זיהיתם, מיהרתם, ויתרתם ולמדתם. אך לפני שאגלה לכם את המפתח האחרון, עליכם להוכיח שאתם מבינים מהו לב טוב.",
-    reveal: "האוצר הגדול באמת אינו בתוך התיבה — הוא בתוך הלב.",
+    reveal: "האוצר הגדול באמת אינו נמצא בתוך התיבה. הוא נמצא בתוך הלב.",
   },
 };
 
@@ -381,17 +370,17 @@ LOCKS.forEach((lock) => {
 function roomOpening(lock) {
   const custom = NARRATION_OVERRIDES[lock.id]?.trim();
   if (custom) return custom;
-  return (ROOM_CONTENT[lock.id] && ROOM_OPENINGS[lock.id]) || `${lock.virtue}. ${STORY[lock.id]?.chapter || ""} ${lock.intro}`;
+  return ROOM_OPENINGS[lock.id] || `${lock.virtue}. ${STORY[lock.id]?.chapter || ""} ${lock.intro}`;
 }
 // What the briefing shows on screen: the same words the narrator says, without the virtue prefix (it is in the kicker).
 function roomBriefingText(lock) {
   const custom = NARRATION_OVERRIDES[lock.id]?.trim();
   if (custom) return custom;
-  if (ROOM_CONTENT[lock.id] && ROOM_OPENINGS[lock.id]) return ROOM_OPENINGS[lock.id];
+  if (ROOM_OPENINGS[lock.id]) return ROOM_OPENINGS[lock.id];
   return [STORY[lock.id]?.chapter, lock.intro].filter(Boolean).join(" ");
 }
 function roomFinale(lock) {
-  return ROOM_CONTENT[lock.id] && ROOM_FINALES[lock.id] ? `המנעול נפתח. ${ROOM_FINALES[lock.id]}` : `המנעול נפתח. ${STORY[lock.id]?.reveal || ""}`;
+  return ROOM_FINALES[lock.id] || `המנעול נפתח. ${STORY[lock.id]?.reveal || ""}`;
 }
 
 function createInitialState() {
@@ -481,19 +470,14 @@ function readSavedState() {
   }
 }
 
-const PROLOGUE_SFX = ["goldBell", "whoosh", "swell", "chest", "rumble"];
+const PROLOGUE_SFX = ["goldBell", "whoosh", "rumble"];
 
-// The story is told first (Prologue, up to the moment her fingers touch metal under the sand); then this shot
-// shows what she found: a wide desert, the camera moves down to an old dig, the wind uncovers a closed chest,
-// a ray of sun catches its metal and the engraved mark 12 appears. Every narrated line has its matching picture and sound.
-const GATE_BEATS = [0, 1500, 3000, 7400, 10400, 13600];
-const GATE_CAPTIONS = [
-  "מדבר רחב, בשעת אחר הצהריים.",
-  "מדבר רחב, בשעת אחר הצהריים.",
-  "רוח חמה מזיזה את החול... ומתחתיו מתגלה תיבה עתיקה.",
-  "קרן שמש פוגעת במתכת. על התיבה חרוט סימן: 12.",
-  "התיבה נמצאה. 12 מנעולים עדיין נעולים.",
-];
+// The story is told first (Prologue, up to what she noticed among the rocks); then this shot shows what she found:
+// a wide desert, the wind moves the sand and slowly uncovers an old chest, a ray of sun on its metal and its twelve
+// locks, then the engraving on the lid. Every narrated line (GATE_LINES) has its matching picture and sound.
+// Each beat of the shot holds at least this long, and otherwise as long as its line of narration.
+const GATE_MIN = [1500, 1800, 4400, 3200, 3600, 0];
+const GATE_SFX = [["gust"], [], ["sand", "gust"], ["glint"], ["mechanism", "boom"], []];
 
 function Gate({ onEnter, withSound: startWithSound = false }) {
   const [run, setRun] = useState(0);
@@ -501,20 +485,34 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
   const [launching, setLaunching] = useState(false);
   const [withSound, setWithSound] = useState(startWithSound);
 
+  // The shot follows the narration: each beat moves on when its line has been said.
+  const stopped = useRef(false);
   useEffect(() => {
     let alive = true;
+    stopped.current = false;
     const timers = [];
-    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
-    // Without sound the shot runs a little faster; with sound it follows the narration.
-    const k = withSound ? 1 : 0.62;
+    const wait = (ms) => new Promise((resolve) => timers.push(window.setTimeout(resolve, ms)));
+    const going = () => alive && !stopped.current;
     setBeat(0);
     sound.setMood("desert");
-    at(200, () => { sound.play("gust"); if (withSound) narrate("מדבר רחב, בשעת אחר הצהריים."); });
-    at(GATE_BEATS[1] * k, () => setBeat(1));
-    at(GATE_BEATS[2] * k, () => { setBeat(2); sound.play("sand"); sound.play("gust"); if (withSound) narrate("רוח חמה מזיזה את החול, ומתחתיו מתגלה תיבה עתיקה."); });
-    at(GATE_BEATS[3] * k, () => { setBeat(3); sound.play("glint"); if (withSound) narrate("קרן שמש פוגעת במתכת. על התיבה חרוט סימן: שתים עשרה."); });
-    at(GATE_BEATS[4] * k, () => { setBeat(4); sound.play("mechanism"); sound.play("boom"); if (withSound) narrate("התיבה נמצאה. שנים עשר מנעולים עדיין נעולים."); });
-    at(GATE_BEATS[5] * k, () => { setBeat(5); if (withSound) narrate("נדרשים שנים עשר מפתחות כדי לחשוף את המטמון."); });
+    (async () => {
+      await wait(200);
+      for (let b = 0; b < GATE_LINES.length; b += 1) {
+        if (!going()) return;
+        setBeat(b);
+        GATE_SFX[b].forEach((name) => sound.play(name));
+        const started = Date.now();
+        const line = GATE_LINES[b];
+        const said = withSound && line ? await narrate(line) : false;
+        if (!going()) return;
+        // Without a voice, the caption stays long enough to be read.
+        const hold = Math.max(GATE_MIN[b], said ? 600 : line.length * 60) - (Date.now() - started);
+        if (b < GATE_LINES.length - 1 && hold > 0) await wait(hold);
+      }
+      // The title holds for a moment, then the story goes on to the chest waking (the button goes on at once).
+      await wait(4200);
+      if (going()) launch();
+    })();
     return () => { alive = false; timers.forEach(window.clearTimeout); };
   }, [run]);
 
@@ -524,11 +522,12 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
     setWithSound(true);
     setRun((r) => r + 1);
   };
-  const skip = () => { stopNarration(); setBeat(5); };
+  const skip = () => { stopped.current = true; stopNarration(); setBeat(5); };
   useSkipNarration(skip);
   const launch = () => {
     if (launching) return;
     sound.init();
+    stopped.current = true;
     stopNarration();
     sound.play("unlock");
     sound.play("steps");
@@ -563,7 +562,6 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
           <>
             <p className="gate-kicker">הפקה מיוחדת לבת המצווה של {HEROINE}</p>
             <h1 className="gold-title cine-heading">התיבה הסודית<span> – 12 המפתחות למטמון</span></h1>
-            <p className="cine-found">התיבה נמצאה. 12 מנעולים עדיין נעולים.<br />נדרשים 12 מפתחות כדי לחשוף את המטמון.</p>
             <button type="button" className={`gate-button cine-start ${launching ? "is-glowing" : ""}`} onClick={launch}>
               <span className="gate-play" aria-hidden="true">✦</span>
               <span className="gate-label">מתחילים את המסע</span>
@@ -571,7 +569,7 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
             <p className="gate-tip">🔊 הגבירו את הרמקולים · החוויה כוללת מוזיקה, אפקטים וקריינות</p>
           </>
         ) : (
-          <p className="cine-caption" key={beat}>{GATE_CAPTIONS[beat]}</p>
+          GATE_LINES[beat] && <p className="cine-caption" key={beat}>{GATE_LINES[beat]}</p>
         )}
       </section>
       {!launching && (
@@ -584,24 +582,27 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
   );
 }
 
-// The story comes first and ends in the cave, at the moment her fingers touch metal under the sand:
-// the chest itself is seen only in the shot that follows (Gate), so the opening does not give it away.
-const STORY_SCENES = PROLOGUE.slice(0, 3);
+// The story comes in two parts. The first ends among the rocks, as she notices something that should not be there:
+// the chest itself is seen only in the shot that follows (Gate). The second part (the chest wakes) follows the shot,
+// and the title screen ends the opening narration before its entry button.
+const STORY_PARTS = { cave: [0, 2], chest: [2, 3] };
 
-function Prologue({ onDone, onSkip }) {
-  const [index, setIndex] = useState(0);
+function Prologue({ part = "cave", onDone, onSkip }) {
+  const [first, end] = STORY_PARTS[part];
+  const [index, setIndex] = useState(first);
   const [run, setRun] = useState(0);
   const [leaving, setLeaving] = useState(false);
   // The story starts with sound on. A browser holds sound back until the first touch on the page:
   // that touch then starts the current scene again with its narration, instead of moving on.
   const waking = useRef(!navigator.userActivation?.hasBeenActive);
   const swallowTap = useRef(false);
-  const scene = STORY_SCENES[index];
-  const isLast = index === STORY_SCENES.length - 1;
+  const scene = PROLOGUE[index];
+  const isLast = index === end - 1;
   const next = () => {
     if (leaving) return;
     stopNarration();
     if (!isLast) { setIndex((current) => current + 1); return; }
+    if (part === "chest") { sound.play("whoosh"); onDone(); return; }
     // Sand blows over the cave and the picture opens onto the desert where the chest lies.
     sound.play("gust");
     sound.play("sand");
@@ -636,7 +637,7 @@ function Prologue({ onDone, onSkip }) {
     let timer;
     sound.play(PROLOGUE_SFX[index]);
     const started = Date.now();
-    narrate(`${scene.title}. ${scene.text}`).then(() => {
+    narrate(scene.text).then(() => {
       if (!alive) return;
       const wait = Math.max(1600, 7600 - (Date.now() - started));
       timer = window.setTimeout(() => alive && next(), wait);
@@ -645,18 +646,20 @@ function Prologue({ onDone, onSkip }) {
   }, [index, run]);
 
   return (
-    <main className={`screen screen-prologue scene-${index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={tapBackdrop}>
+    <main className={`screen screen-prologue scene-${scene.cls ?? index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={tapBackdrop}>
       <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} frame={scene.frame} /></div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
+      {scene.chest && <div className="prologue-chest" key={`chest-${index}`}><Chest open={false} size="medium" /></div>}
+      {scene.chest && <LightBurst intensity={0.7} />}
       <section className="prologue-scene" key={index} aria-live="polite">
         <p className="prologue-time">{scene.time}</p>
         <h1 className="gold-title">{scene.title}</h1>
         <CaptionedText className="prologue-text" text={scene.text} />
       </section>
       <div className="prologue-controls" onClick={(event) => event.stopPropagation()}>
-        <div className="prologue-dots" aria-label={`סצנה ${index + 1} מתוך ${STORY_SCENES.length}`}>
-          {STORY_SCENES.map((_, dot) => <span key={dot} className={dot < index ? "is-on" : dot === index ? "is-now" : ""} />)}
+        <div className="prologue-dots" aria-label={`סצנה ${index - first + 1} מתוך ${end - first}`}>
+          {PROLOGUE.slice(first, end).map((_, i) => first + i).map((dot) => <span key={dot} className={dot < index ? "is-on" : dot === index ? "is-now" : ""} />)}
         </div>
         <button type="button" className="ghost-button" onClick={next}>המשך <span aria-hidden="true">←</span></button>
         <button type="button" className="ghost-button prologue-skip" onClick={() => { stopNarration(); onSkip(); }}>דלגו על הפתיח</button>
@@ -749,38 +752,50 @@ function Opening({ onStart, savedTeams = {} }) {
     onStart(clean);
   };
 
+  // The end of the opening narration; the entry button appears when it has been said
+  // (at once if there is no voice, and never later than a safety timer).
+  const [called, setCalled] = useState(false);
   useEffect(() => {
-    if (stage === "title") {
-      sound.play("boom");
-      narrate(`${HEROINE} לא תוכל לפתוח את התיבה לבד. היא צריכה צוות. אתן מוכנות?`);
-    }
+    if (stage !== "title") return undefined;
+    let alive = true;
+    setCalled(false);
+    sound.play("boom");
+    narrate(CALL_LINE).then(() => alive && setCalled(true));
+    const safety = window.setTimeout(() => alive && setCalled(true), 30000);
+    return () => { alive = false; window.clearTimeout(safety); };
   }, [stage]);
+  useSkipNarration(() => { if (stage === "title") { stopNarration(); setCalled(true); } });
 
   if (stage === "prologue") return (
     <Prologue onDone={() => setStage("gate")} onSkip={() => setStage("title")} />
   );
-  if (stage === "gate") return <Gate withSound onEnter={() => { sound.init(); sound.setMood("desert"); setStage("title"); }} />;
+  if (stage === "chest") return (
+    <Prologue key="chest" part="chest" onDone={() => setStage("title")} onSkip={() => setStage("title")} />
+  );
+  if (stage === "gate") return <Gate withSound onEnter={() => { sound.init(); sound.setMood("desert"); setStage("chest"); }} />;
   if (stage === "roster") return <TeamRoster teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
 
   return (
     <main className="screen screen-intro" dir="rtl" tabIndex="-1">
       <header className="archive-brand">
         <span className="brand-seal" aria-hidden="true">✦</span>
-        <div><strong>יומן המסע במדבר יהודה</strong><span>תיבה 012 / נמצאה במערה שבין הצוקים</span></div>
+        <div><strong>יומן המסע במדבר יהודה</strong><span>תיבה 012 / נמצאה בין הסלעים, מכוסה בחול</span></div>
       </header>
       <div className="intro-layout">
         <section className="intro-copy">
           <p className="eyebrow"><span className="status-light" /> התיבה התעוררה</p>
           <h1 className="gold-title hero-title">התיבה<br /><em>הסודית</em></h1>
           <p className="intro-lead">12 מנעולים. 12 מבחנים. יום ולילה אחד במדבר — ואוצר שאיש לא ציפה למצוא.</p>
-          <p className="intro-story">
-            {HEROINE} מצאה אותה במדבר יהודה, חבויה במערה נסתרת בין הצוקים: תיבה שחיכתה דווקא לה, ליום שבו היא נכנסת לעול מצוות. אבל שנים עשר המנעולים לא ייפתחו בכוח — רק בלב, בעין ובמעשים. ולבד היא לא תצליח. היא צריכה צוות.
-          </p>
+          <p className="intro-story">{CALL_LINE}</p>
           <div className="system-message" role="note">
             <span className="message-mark" aria-hidden="true">❝</span>
-            <p><strong>הקול מתוך התיבה</strong><br />״זוהו 12 מנעולים נעולים. כל מנעול שייפתח יחשוף אות אחת. רק מי שתאסוף את כולן תגלה מה אני שומרת.״</p>
+            <p><strong>הקול מתוך התיבה</strong><br />״שנים עשר מנעולים מפרידים בינך לבין המטמון. כל מנעול שומר על מבחן. רק מי שתדע לפענח את כולם תוכל לגלות מה מסתתר בפנים״.</p>
           </div>
-          <button type="button" className="primary-button roster-open" onClick={() => { sound.play("page"); setStage("roster"); }}>רושמות את הצוותות <span aria-hidden="true">←</span></button>
+          {called ? (
+            <button type="button" className="primary-button roster-open is-arriving" onClick={() => { stopNarration(); sound.play("page"); setStage("roster"); }}>רושמות את הצוותות <span aria-hidden="true">←</span></button>
+          ) : (
+            <button type="button" className="ghost-button intro-wait" onClick={() => { stopNarration(); setCalled(true); }}>הבא <span aria-hidden="true">←</span></button>
+          )}
           <button type="button" className="ghost-button replay-prologue" onClick={() => setStage("prologue")}>↺ לצפות שוב בפתיח</button>
         </section>
         <div className="intro-illustration">
@@ -788,7 +803,7 @@ function Opening({ onStart, savedTeams = {} }) {
           <div className="floating-note">חרוט על המכסה<br /><b>״לבת שתגיע ביום שבו תיכנס לעול מצוות.״</b></div>
         </div>
       </div>
-      <footer className="intro-footer"><span>המקום: מדבר יהודה, מערה בין הצוקים</span><span>התיבה נפתחת רק בלילה אחד</span></footer>
+      <footer className="intro-footer"><span>המקום: מדבר יהודה, בין הסלעים</span><span>התיבה נפתחת רק בלילה אחד</span></footer>
       <details className="photo-credits">
         <summary>צילומים — קרדיטים</summary>
         <ul>{PHOTO_CREDITS.map((c) => <li key={c.url}><a href={c.url} target="_blank" rel="noreferrer">{c.name}</a> · {c.author} · {c.license}</li>)}</ul>
@@ -968,7 +983,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
         {completedCount === 12 ? (
           <button className="primary-button" onClick={onEnterFinal}>פותחים את התיבה <span aria-hidden="true">←</span></button>
         ) : nextLock && (
-          <button className="primary-button" onClick={() => onOpenLock(nextLock.id)}>
+          <button className={`primary-button ${completedCount === 0 ? "is-first-lock" : ""}`} onClick={() => onOpenLock(nextLock.id)}>
             החקירה הבאה: {nextLock.title} <span aria-hidden="true">←</span>
           </button>
         )}
@@ -1196,7 +1211,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
 
   // A new activity inside the room gets its own short spoken introduction, before its questions appear.
   const [briefedAt, setBriefedAt] = useState(-1);
-  const needsSectionIntro = newSection && questionIndex > 0 && Boolean(SECTION_LINES[section]) && briefedAt !== questionIndex;
+  const needsSectionIntro = newSection && Boolean(SECTION_LINES[section]) && briefedAt !== questionIndex;
 
   useEffect(() => { setSelected(null); setMisses(0); setHeard(false); }, [lock.id, questionIndex]);
   const choose = (index) => {
@@ -1415,7 +1430,7 @@ function KeyReveal({ lock, completed, team, onMap, onNext, onFinal }) {
       locks={LOCKS}
       completed={completed}
       team={team}
-      story={STORY[lock.id]?.reveal}
+      story={roomFinale(lock)}
       photo={EVIDENCE_IMAGES[lock.id - 1]}
       sfx={UNLOCK_MOMENTS[lock.id]?.sfx}
       nextLock={nextLock}
@@ -1568,6 +1583,9 @@ function PasswordScreen({ state, onBack, onOpenChest }) {
   );
 }
 
+// The chest intro (before room 1) is said once per visit to the page.
+let chestIntroSaid = false;
+
 function App() {
   const [saved] = useState(readSavedState);
   const [state, setState] = useState(saved.state);
@@ -1673,6 +1691,10 @@ function App() {
       sound.setMood(keys >= 12 ? "mapNight" : keys >= 9 ? "mapDusk" : keys >= 5 ? "mapSunset" : "map");
       sound.play("whoosh");
       stopNarration();
+      // Before room 1: the chest is presented once, the first time the twelve locks are seen all closed.
+      if (keys === 0 && !chestIntroSaid) {
+        timer = window.setTimeout(() => { chestIntroSaid = true; narrate(CHEST_INTRO); }, 900);
+      }
     }
     if (state.screen === "room" && lock) {
       sound.setMood(lock.kind === "rapid" ? "alarm" : lock.id === 12 ? "heart" : lock.id === 1 ? "lab" : lock.kind === "wordplay" ? "puzzle" : "room");
@@ -1686,7 +1708,7 @@ function App() {
     }
     if (state.screen === "password") {
       sound.setMood("heart");
-      narrate("כל שנים עשר המנעולים זוהרים. התיבה מחכה למילה אחת אחרונה.");
+      narrate(BEFORE_OPEN_LINE);
     }
     if (state.screen === "treasure") sound.setMood("treasure");
     return () => window.clearTimeout(timer);

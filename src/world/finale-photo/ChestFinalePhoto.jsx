@@ -5,6 +5,7 @@ import lidImg from "../../assets/finale/golden/lid.webp";
 import lidInner from "../../assets/finale/golden/lid-inner.webp";
 import scrollImg from "../../assets/finale/golden/scroll.webp";
 import "./finale-photo.css";
+import { FINALE_LINES, END_TITLE, END_LINE } from "../../rooms/narration-lines.js";
 
 // The finale is one photograph of a desert at sunset and the old iron-bound chest half sunk in its sand.
 // First the open land and the sun, then the chest; the camera moves in slowly; the twelve locks open one by one
@@ -50,11 +51,33 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
     at(BEATS[2], () => setBeat(2));
     for (let i = 1; i <= 12; i += 1) at(LOCK_START + (i - 1) * LOCK_STEP, () => { setLit(i); sound.play(i === 12 ? "unlock" : "mechanism"); });
     at(BEATS[3], () => { setBeat(3); sound.hush?.(1.2); });
-    at(BEATS[4], () => { setBeat(4); sound.play("chest"); });
-    at(BEATS[5], () => { setBeat(5); narrate("בתוך התיבה לא חיכו זהב ולא מטבעות. חיכה שם קלף אחד. בני, מה אני מבקש מכם? שתהיו אוהבים זה את זה, ומכבדים זה את זה. כי זהו האוצר שפותח את כל המנעולים."); });
+    // The narration runs as one chain from the lid onward: each line waits for its moment in the film
+    // (the lid, close on the parchment, the parchment unrolled) and for the line before it; then the end screen.
+    const begun = Date.now();
+    const cueAt = [BEATS[4], BEATS[5], BEATS[6]];
+    at(BEATS[4], () => {
+      setBeat(4);
+      sound.play("chest");
+      (async () => {
+        for (let i = 0; i < FINALE_LINES.length; i += 1) {
+          const wait = (cueAt[i] ?? 0) - (Date.now() - begun);
+          if (wait > 0) await new Promise((resolve) => timers.push(window.setTimeout(resolve, wait)));
+          if (!alive) return;
+          const said = await narrate(FINALE_LINES[i]);
+          if (!alive) return;
+          // without a voice, leave time to read the caption
+          if (!said) await new Promise((resolve) => timers.push(window.setTimeout(resolve, FINALE_LINES[i].length * 55)));
+        }
+        if (!alive) return;
+        const hold = BEATS[7] + 1500 - (Date.now() - begun);
+        if (hold > 0) await new Promise((resolve) => timers.push(window.setTimeout(resolve, hold)));
+        if (alive) { setBeat(7); setLit(12); setEpilogue(true); }
+      })();
+    });
+    at(BEATS[5], () => setBeat(5));
     at(BEATS[6], () => { setBeat(6); sound.play("parchment"); });
     at(BEATS[7], () => setBeat(7));
-    return () => { alive = false; timers.forEach(window.clearTimeout); };
+    return () => { alive = false; timers.forEach(window.clearTimeout); stopNarration(); };
   }, [run]);
 
   const skip = () => { setBeat(7); setLit(12); };
@@ -97,7 +120,7 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
               <svg className="fp-flourish" viewBox="0 0 300 24" aria-hidden="true"><path d="M4 14 C 50 2, 80 22, 130 12 S 210 4, 250 14 S 290 16, 296 10" /></svg>
               <p className="fp-line fp-line-2">״בני, מה אני מבקש מכם?</p>
               <p className="fp-line fp-line-3">שתהיו אוהבים זה את זה ומכבדים זה את זה.״</p>
-              <p className="fp-line fp-line-4">כי זהו האוצר שפותח את כל המנעולים.</p>
+              <p className="fp-line fp-line-4">אהבה. כבוד. והלב הטוב.</p>
             </div>
             <span className="fp-roll fp-roll-top" aria-hidden="true" />
             <span className="fp-roll fp-roll-bottom" aria-hidden="true" />
@@ -118,11 +141,10 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
       </div>
 
       {epilogue && (
-        <section className="finale-epilogue" aria-label="המידות שהתגלו במסע">
-          <h2>12 המפתחות שמצאתן</h2>
+        <section className="finale-epilogue" aria-label={END_TITLE}>
+          <h2>{END_TITLE}</h2>
+          <p className="finale-end-line"><b>{END_LINE}</b></p>
           <ul>{locks.map((lock, index) => <li key={lock.id} style={{ "--i": index }}><span>{String(index + 1).padStart(2, "0")}</span>{lock.virtue}</li>)}</ul>
-          <p>לאורך המסע ראיתן, הקשבתן, התחשבתן, ויתרתן ובחרתן בטוב. בתיבה לא חיכה זהב — חיכה בה קלף אחד: האהבה והכבוד שבין האנשים.</p>
-          <p>התיבה חיכתה ל{heroine} — והיא מצאה בה את מה שהיה בתוכה מההתחלה. המסע במדבר הסתיים — ההפתעות שהוכנו לאירוע מחכות לכן עכשיו.</p>
         </section>
       )}
     </main>

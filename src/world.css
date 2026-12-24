@@ -592,3 +592,18 @@
 .xw-hint { display: block; margin-top: 6px; color: #fff3cf; }
 .xw-row.is-solved .xw-cell.is-secret { position: relative; }
 .xw-row.is-solved .xw-cell.is-secret::after { content: "✂"; position: absolute; top: -9px; left: -7px; font-size: 12px; color: #ffcf5a; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+/* ---------- the narration document: the first lock, the end screen ---------- */
+@keyframes story-arrive { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* the way into the first lock: a slow warm halo, no flashing */
+.primary-button.is-first-lock { animation: first-lock-halo 4.5s ease-in-out infinite; }
+@keyframes first-lock-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(232, 184, 90, 0), 0 10px 26px -12px rgba(0, 0, 0, .8); }
+  50% { box-shadow: 0 0 26px 4px rgba(232, 184, 90, .38), 0 10px 26px -12px rgba(0, 0, 0, .8); }
+}
+.roster-open.is-arriving { animation: story-arrive 1.2s ease both; }
+.finale-epilogue .finale-end-line { margin: 2px auto 16px; font-family: var(--font-display); font-size: clamp(20px, 2.4vw, 28px); color: #f3e3b8; }
+.kr-words .kr-story { max-width: 56ch; }
+@media (prefers-reduced-motion: reduce) {
+  .primary-button.is-first-lock, .roster-open.is-arriving { animation: none; }
+}

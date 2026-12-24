@@ -3,3 +3,5 @@ dist
 *.docx
 *.pdf
 ~$*
+scripts/.tts-cache
+voice-samples

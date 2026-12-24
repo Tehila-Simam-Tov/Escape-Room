@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { sound, narrate, stopNarration } from "../audio.js";
+import { RAPID_LINE } from "./narration-lines.js";
 import { GoldenKey, FX } from "./GateArt.jsx";
 import gearsPhoto from "../../img/pictures_image9.webp";
 import clocksPhoto from "../../img/pictures_image24.webp";
@@ -74,7 +75,7 @@ export function RapidGame({ lock, header, heading, onMap, onComplete }) {
 
   useEffect(() => {
     if (phase !== "alarm") return undefined;
-    const t = window.setTimeout(() => narrate("ניסיון פריצה זוהה! מערכת ההגנה הופעלה."), 900);
+    const t = window.setTimeout(() => narrate(RAPID_LINE), 900);
     return () => window.clearTimeout(t);
   }, [phase]);
 
