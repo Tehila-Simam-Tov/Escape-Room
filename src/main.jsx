@@ -17,6 +17,8 @@ import { loadOverrides } from "./overrides.js";
 import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
+import { BonusButton } from "./BonusQuestions.jsx";
+import { bonusPool } from "./bonusQuestions.js";
 import "./styles.css";
 import "./upgrade.css";
 import "./calm.css";
@@ -397,6 +399,10 @@ function createInitialState() {
     chestOpened: false,
     // A different team can investigate every room: the name typed at the door of each room.
     teamNames: {},
+    // The cases already stamped "פוענח" in the investigation log; a case solved since is stamped on the next visit.
+    stamped: {},
+    // How many bonus questions each room has opened so far (src/bonusQuestions.js); apart from the game itself.
+    bonusUsed: {},
   };
 }
 
@@ -426,6 +432,20 @@ function normalizeSavedState(saved) {
     if (typeof savedTeams[lock.id] === "string") teamNames[lock.id] = savedTeams[lock.id].trim().slice(0, 28);
   });
 
+  // Saves from before the stamp moment: every case solved by then counts as already stamped.
+  const stamped = {};
+  const savedStamped = saved.stamped && typeof saved.stamped === "object" && !Array.isArray(saved.stamped) ? saved.stamped : null;
+  LOCKS.forEach((lock) => {
+    if (completed[lock.id] && (!savedStamped || savedStamped[lock.id] === true)) stamped[lock.id] = true;
+  });
+
+  const bonusUsed = {};
+  const savedBonus = saved.bonusUsed && typeof saved.bonusUsed === "object" && !Array.isArray(saved.bonusUsed) ? saved.bonusUsed : {};
+  LOCKS.forEach((lock) => {
+    const used = savedBonus[lock.id];
+    if (Number.isInteger(used) && used > 0) bonusUsed[lock.id] = Math.min(used, bonusPool(lock.id).length);
+  });
+
   const validScreens = ["intro", "map", "room", "reveal", "password", "treasure"];
   const started = saved.started === true;
   const name = typeof saved.name === "string" ? saved.name.trim().slice(0, 28) : "";
@@ -453,6 +473,8 @@ function normalizeSavedState(saved) {
     activeLockId,
     chestOpened: saved.chestOpened === true && Object.keys(completed).length === LOCKS.length,
     teamNames,
+    stamped,
+    bonusUsed,
   };
 }
 
@@ -898,7 +920,21 @@ function ArchiveHeader({ name, completedCount, onMap }) {
 // The investigation log: a leather notebook lying open on the desk. Six cases on each page.
 // A solved case has the room's photo taped in, its insight written by hand and a red stamp with the letter.
 // A case not yet reached is a classified file: its title is blacked out.
-function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
+// A case solved since the last visit is stamped now: its line lights up slowly and the red stamp is pressed onto it.
+function CaseNotebook({ state, completedCount, onOpenLock, onTeamName, onStamped }) {
+  const [fresh] = useState(() => LOCKS.filter((lock) => state.completed[lock.id] && !state.stamped?.[lock.id]).map((lock) => lock.id));
+  const caseRefs = useRef({});
+  useEffect(() => {
+    if (!fresh.length) return undefined;
+    onStamped?.(fresh);
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const timers = [
+      window.setTimeout(() => caseRefs.current[fresh[fresh.length - 1]]?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }), 1600),
+      window.setTimeout(() => sound.play("page"), 2600),
+      window.setTimeout(() => sound.play("click"), 4300),
+    ];
+    return () => timers.forEach((timer) => window.clearTimeout(timer));
+  }, []);
   const page = (locks) => (
     <ol className="nb-cases">
       {locks.map((lock) => {
@@ -906,7 +942,7 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
         const available = done || lock.id <= state.unlockedThrough;
         const kind = done ? "is-done" : available ? "is-open" : "is-sealed";
         return (
-          <li key={lock.id} className={`nb-case ${kind}`}>
+          <li key={lock.id} ref={(node) => { caseRefs.current[lock.id] = node; }} className={`nb-case ${kind}${fresh.includes(lock.id) ? " is-fresh" : ""}`}>
             <button type="button" disabled={!available} onClick={() => onOpenLock(lock.id)} aria-label={`חקירה ${lock.id}, ${lock.title}${done ? ", הושלמה" : available ? ", זמינה" : ", נעולה"}`}>
               <span className="nb-num">תיק {String(lock.id).padStart(2, "0")}</span>
               {done ? (
@@ -917,7 +953,8 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
               <span className="nb-body">
                 {available ? <strong>{lock.title}</strong> : <strong className="nb-redacted">{"█".repeat(Math.max(6, Math.round(lock.title.length * 0.7)))}</strong>}
                 <small>{available ? lock.virtue : "חסוי · ייפתח בהמשך"}</small>
-                {done && STORY[lock.id]?.reveal && <span className="nb-hand">{STORY[lock.id].reveal}</span>}
+                {done && STORY[lock.id]?.reveal && <span className="nb-hand"><i className="nb-noted">{HEROINE} רשמה:</i>{STORY[lock.id].reveal}</span>}
+                {done && <span className="nb-key"><KeySketch />המפתח נמצא<span className="nb-key-letter"> · האות {state.completed[lock.id]}</span></span>}
                 {!done && available && <span className="nb-hand is-todo">החקירה ממתינה לך. להיכנס ←</span>}
               </span>
               <span className="nb-stamp" aria-hidden="true">
@@ -943,6 +980,8 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
   return (
     <section className="case-notebook" aria-labelledby="log-title">
       <span className="nb-ribbon" aria-hidden="true" />
+      <span className="nb-ribbon is-green" aria-hidden="true" />
+      <span className="nb-ribbon is-blue" aria-hidden="true" />
       <div className="nb-spread">
         <div className="nb-page is-right">
           <header className="nb-head">
@@ -963,7 +1002,18 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName }) {
   );
 }
 
-function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
+// A small key drawn in ink beside a solved case.
+function KeySketch() {
+  return (
+    <svg className="nb-key-icon" viewBox="0 0 40 18" aria-hidden="true">
+      <circle cx="8" cy="9" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx="8" cy="9" r="1.8" fill="currentColor" />
+      <path d="M13.5 9H37M30 9v5M34 9v4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onStamped }) {
   const completedCount = Object.keys(state.completed).length;
   const nextLock = LOCKS.find((lock) => !state.completed[lock.id]);
   const names = Object.fromEntries(LOCKS.map((lock) => [lock.id, `${String(lock.id).padStart(2, "0")} · ${lock.title}`]));
@@ -992,7 +1042,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName }) {
       </section>
       <section className="station-desk">
         <TypeCase completed={state.completed} />
-        <CaseNotebook state={state} completedCount={completedCount} onOpenLock={onOpenLock} onTeamName={onTeamName} />
+        <CaseNotebook state={state} completedCount={completedCount} onOpenLock={onOpenLock} onTeamName={onTeamName} onStamped={onStamped} />
       </section>
       <footer className="screen-footer">
         <span>המסע נשמר במכשיר הזה בלבד</span>
@@ -1763,6 +1813,8 @@ function App() {
     setState((current) => ({ ...current, questionByLock: { ...current.questionByLock, [id]: index + 1 } }));
   };
   const backToMap = () => { sound.play("steps"); setState((current) => ({ ...current, screen: "map" })); };
+  const markStamped = (ids) => setState((current) => ({ ...current, stamped: { ...(current.stamped || {}), ...Object.fromEntries(ids.map((id) => [id, true])) } }));
+  const takeBonus = (id, used) => setState((current) => ({ ...current, bonusUsed: { ...(current.bonusUsed || {}), [id]: Math.max(used, current.bonusUsed?.[id] || 0) } }));
   const setTeamName = (id, name) => setState((current) => ({ ...current, teamNames: { ...(current.teamNames || {}), [id]: name } }));
   // Entering a room through its gate (from the map, the chest or the reveal screen).
   const [portal, setPortal] = useState(null);
@@ -1846,7 +1898,7 @@ function App() {
   );
 
   if (state.screen === "intro") return withStorageNotice(<Opening onStart={start} savedTeams={state.teamNames || {}} />);
-  if (state.screen === "map") return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
+  if (state.screen === "map") return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} onStamped={markStamped} />);
   if (state.screen === "room" && activeLock) return withStorageNotice(
     <RoomTeam.Provider value={{ lockId: activeLock.id, value: state.teamNames?.[activeLock.id] || "", onChange: (v) => setTeamName(activeLock.id, v) }}>
       <RoomScreen
@@ -1857,12 +1909,13 @@ function App() {
         onAnswer={answerQuestion}
       />
       <RoomSkipButton activeLock={activeLock} onSkip={skipToNextRoom} onFinale={skipToFinale} />
+      <BonusButton key={`bonus-${activeLock.id}`} lockId={activeLock.id} used={state.bonusUsed?.[activeLock.id] || 0} onUse={takeBonus} />
     </RoomTeam.Provider>,
   );
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
   if (state.screen === "treasure") return withStorageNotice(<ChestFinalePhoto locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
-  return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
+  return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} onStamped={markStamped} />);
 }
 
 createRoot(document.getElementById("root")).render(<App />);
