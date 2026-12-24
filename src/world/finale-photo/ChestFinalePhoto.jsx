@@ -8,12 +8,12 @@ import heartImg from "../../assets/finale/heart-glow.webp";
 import "./finale-photo.css";
 
 // The finale, made the way the opening is made: the same desert photograph and the same golden chest,
-// layered with depth, a slow camera, real light and sand. The night over the desert turns to dawn,
-// the twelve locks light one by one, light breaks out of the seam, the lid lifts, and out of the light
-// rises a glowing heart. No coins and no gold inside: "לב טוב פותח הכל".
+// layered with depth, a slow camera, real light and sand; one desert day from start to end.
+// all in one warm desert day: the twelve locks open one by one, warm light breathes in the seam, the lid lifts,
+// and a sculpted heart of amber rises out of the chest. No coins and no gold inside: "לב טוב פותח הכל".
 //
-// beats: 0 night, wide · 1 the locks light (12 × 220ms) · 2 the seam glows, a breath of silence ·
-//        3 the lid lifts and dawn breaks · 4 the heart rises · 5 the words · 6 the living loop
+// beats: 0 wide over the desert · 1 the locks light (12 × 220ms) · 2 the seam glows, a breath of silence ·
+//        3 the lid lifts · 4 the heart rises · 5 the words · 6 the living loop
 const BEATS = [0, 700, 3700, 5000, 7200, 10400, 13400];
 const LOCK_STEP = 220;
 
@@ -35,8 +35,9 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
     const timers = [];
     const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
     // ?finaleBeat=4 in the address holds the film on one beat (for checking a frame)
-    const forced = Number(new URLSearchParams(window.location.search).get("finaleBeat"));
-    if (still || (Number.isFinite(forced) && forced > 0)) {
+    const held = new URLSearchParams(window.location.search).get("finaleBeat");
+    const forced = held === null ? NaN : Number(held);
+    if (still || Number.isFinite(forced)) {
       const b = still ? 6 : forced;
       setBeat(b); setLit(b >= 2 ? 12 : b === 1 ? 6 : 0);
       return () => { alive = false; };
@@ -60,29 +61,32 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
     <main className={`screen finale-cinema finale-photo fp-beat-${beat} ${epilogue ? "has-epilogue" : ""}`} dir="rtl" id="main-content" tabIndex="-1" aria-label="פתיחת התיבה">
       <div className="fp-world" key={run} aria-hidden="true">
         <div className="fp-photo fp-plain" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-        <div className="fp-night" />
         <div className="fp-sky" />
         <div className="fp-sun"><i /></div>
         <div className="fp-dig">
-          <div className="fp-rays">{Array.from({ length: 9 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
+          <span className="fp-shadow-long" />
+          <span className="fp-shadow-contact" />
           <div className="fp-chest">
             <img className="fp-body" src={bodyImg} alt="" />
-            <span className="fp-inside" />
             <img className="fp-lid" src={lidImg} alt="" />
+            <span className="fp-cavity" />
+            <span className="fp-inside" />
             <span className="fp-seam" />
           </div>
           <div className="fp-heart">
             <span className="fp-halo fp-halo-wide" />
             <span className="fp-halo" />
             <img src={heartImg} alt="" />
-            <span className="fp-ring" /><span className="fp-ring" /><span className="fp-ring" />
           </div>
+          <div className="fp-sandpile fp-sandpile-back" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
           <div className="fp-sandpile" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-          <div className="fp-motes">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ "--i": i, "--x": `${(i * 37) % 100}%` }} />)}</div>
+          <div className="fp-sandpile fp-sandpile-lip" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
+          <div className="fp-drift">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
         </div>
         <div className="fp-photo fp-foreground" style={{ backgroundImage: `url("${DESERT.plateau}")` }} />
-        {beat < 3 ? <Particles mode="stars" count={90} /> : <Particles mode="gold" count={60} />}
+        <Particles mode="dust" count={45} />
         <div className="fp-grade" />
+        <div className="fp-grain" />
       </div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
