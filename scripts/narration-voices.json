@@ -1,0 +1,206 @@
+{
+ "chest-intro": [
+  "0f5b6b0c",
+  "7a948657caba"
+ ],
+ "finale-1-before-open": [
+  "ffae2875",
+  "9f1a1eca38aa"
+ ],
+ "finale-2": [
+  "a62bc42c",
+  "9f1a1eca38aa"
+ ],
+ "finale-3": [
+  "679bcdda",
+  "9f1a1eca38aa"
+ ],
+ "finale-4": [
+  "37497f6b",
+  "9f1a1eca38aa"
+ ],
+ "finale-5": [
+  "f9f5858d",
+  "9f1a1eca38aa"
+ ],
+ "finale-6": [
+  "30042069",
+  "9f1a1eca38aa"
+ ],
+ "opening-1-story": [
+  "8fa58dce",
+  "a22686bfc533"
+ ],
+ "opening-2-story": [
+  "ff88465e",
+  "a22686bfc533"
+ ],
+ "opening-3-chest-sand": [
+  "e2ad63c1",
+  "da92a7f80776"
+ ],
+ "opening-4-chest-locks": [
+  "1cf35002",
+  "caeff5d62c8e"
+ ],
+ "opening-5-chest-engraving": [
+  "614155f7",
+  "caeff5d62c8e"
+ ],
+ "opening-6-chest-wakes": [
+  "2df476fc",
+  "caeff5d62c8e"
+ ],
+ "opening-7-call": [
+  "2d085b3f",
+  "7a948657caba"
+ ],
+ "room-01-opening": [
+  "61217bd9",
+  "dc9f8d393fc1"
+ ],
+ "room-01-success": [
+  "ea360c1e",
+  "6123af695a3a"
+ ],
+ "room-02-opening": [
+  "d1e599cf",
+  "dc9f8d393fc1"
+ ],
+ "room-02-success": [
+  "8a813f22",
+  "6123af695a3a"
+ ],
+ "room-03-opening": [
+  "232a85dd",
+  "dc9f8d393fc1"
+ ],
+ "room-03-success": [
+  "546bb68b",
+  "6123af695a3a"
+ ],
+ "room-04-opening": [
+  "6dd55340",
+  "829bfedf37ef"
+ ],
+ "room-04-success": [
+  "6302e71e",
+  "6123af695a3a"
+ ],
+ "room-05-opening": [
+  "44d03ad7",
+  "dc9f8d393fc1"
+ ],
+ "room-05-success": [
+  "33173ba5",
+  "6123af695a3a"
+ ],
+ "room-06-opening": [
+  "5376e0c3",
+  "dc9f8d393fc1"
+ ],
+ "room-06-success": [
+  "61eeb044",
+  "6123af695a3a"
+ ],
+ "room-07-opening": [
+  "42b1273a",
+  "dc9f8d393fc1"
+ ],
+ "room-07-success": [
+  "ca5b7039",
+  "6123af695a3a"
+ ],
+ "room-08-opening": [
+  "ef314a54",
+  "dc9f8d393fc1"
+ ],
+ "room-08-success": [
+  "d449b86c",
+  "6123af695a3a"
+ ],
+ "room-09-opening": [
+  "5f2c4644",
+  "dc9f8d393fc1"
+ ],
+ "room-09-success": [
+  "1c40fd02",
+  "6123af695a3a"
+ ],
+ "room-10-opening": [
+  "4865a7f6",
+  "dc9f8d393fc1"
+ ],
+ "room-10-success": [
+  "b3c1251a",
+  "6123af695a3a"
+ ],
+ "room-11-opening": [
+  "7e69e72f",
+  "dc9f8d393fc1"
+ ],
+ "room-11-success": [
+  "28d77afd",
+  "6123af695a3a"
+ ],
+ "room-12-opening": [
+  "607a8c7e",
+  "caeff5d62c8e"
+ ],
+ "room-12-success": [
+  "0131079b",
+  "9f1a1eca38aa"
+ ],
+ "task-acronyms": [
+  "848f795a",
+  "dc9f8d393fc1"
+ ],
+ "task-books": [
+  "bb3b612f",
+  "dc9f8d393fc1"
+ ],
+ "task-crossword": [
+  "38a72500",
+  "6123af695a3a"
+ ],
+ "task-faces": [
+  "813e6f2e",
+  "dc9f8d393fc1"
+ ],
+ "task-feelings": [
+  "e965737d",
+  "dc9f8d393fc1"
+ ],
+ "task-illusion": [
+  "0f156546",
+  "dc9f8d393fc1"
+ ],
+ "task-melody": [
+  "bda28a74",
+  "dc9f8d393fc1"
+ ],
+ "task-rabbis": [
+  "cb8f98b1",
+  "dc9f8d393fc1"
+ ],
+ "task-reverse": [
+  "107fa82d",
+  "dc9f8d393fc1"
+ ],
+ "task-speed": [
+  "d60c58bb",
+  "829bfedf37ef"
+ ],
+ "task-trios": [
+  "766e8c87",
+  "dc9f8d393fc1"
+ ],
+ "task-voices": [
+  "db11863f",
+  "dc9f8d393fc1"
+ ],
+ "task-zoom": [
+  "a0243af2",
+  "dc9f8d393fc1"
+ ]
+}
