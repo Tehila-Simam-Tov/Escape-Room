@@ -1720,15 +1720,6 @@ function App() {
     return () => document.removeEventListener("pointerover", onOver);
   }, []);
 
-  // Desert gusts: every 9–16 seconds the wind swells and sweeps from the right ear to the left
-  // (heard only once sound is on, and only with the music on).
-  useEffect(() => {
-    let timer;
-    const next = () => { timer = window.setTimeout(() => { if (!document.hidden) sound.gust(1); next(); }, 9000 + Math.random() * 7000); };
-    next();
-    return () => window.clearTimeout(timer);
-  }, []);
-
   // Success / failure sounds follow the feedback that appears on screen.
   useEffect(() => {
     let last = 0;
