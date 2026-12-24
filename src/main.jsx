@@ -588,50 +588,64 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
 // the chest itself is seen only in the shot that follows (Gate), so the opening does not give it away.
 const STORY_SCENES = PROLOGUE.slice(0, 3);
 
-function Prologue({ onDone, onSkip, askAudio: ask = false, onAudio }) {
+function Prologue({ onDone, onSkip }) {
   const [index, setIndex] = useState(0);
-  const [askAudio, setAskAudio] = useState(ask);
-  const [withSound, setWithSound] = useState(!ask);
+  const [run, setRun] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  // The story starts with sound on. A browser holds sound back until the first touch on the page:
+  // that touch then starts the current scene again with its narration, instead of moving on.
+  const waking = useRef(!navigator.userActivation?.hasBeenActive);
+  const swallowTap = useRef(false);
   const scene = STORY_SCENES[index];
   const isLast = index === STORY_SCENES.length - 1;
   const next = () => {
-    if (askAudio || leaving) return;
+    if (leaving) return;
     stopNarration();
     if (!isLast) { setIndex((current) => current + 1); return; }
     // Sand blows over the cave and the picture opens onto the desert where the chest lies.
     sound.play("gust");
     sound.play("sand");
     setLeaving(true);
-    window.setTimeout(() => onDone(withSound), 1500);
+    window.setTimeout(() => onDone(true), 1500);
   };
   useSkipNarration(next);
-
-  const choose = (on) => {
-    sound.init();
-    sound.setMood("desert");
-    setWithSound(on);
-    onAudio?.(on);
-    setAskAudio(false);
+  const tapBackdrop = () => {
+    if (swallowTap.current) { swallowTap.current = false; return; }
+    next();
   };
 
   useEffect(() => {
-    if (askAudio) return undefined;
+    sound.init();
+    sound.setMood("desert");
+    if (!waking.current) return undefined;
+    const wake = (event) => {
+      if (!waking.current) return;
+      waking.current = false;
+      sound.init();
+      sound.setMood("desert");
+      // A tap on the picture only wakes the sound; a tap on a button still does what it says.
+      if (!event.target.closest?.("button")) { swallowTap.current = true; setRun((r) => r + 1); }
+    };
+    window.addEventListener("pointerdown", wake, true);
+    window.addEventListener("keydown", wake, true);
+    return () => { window.removeEventListener("pointerdown", wake, true); window.removeEventListener("keydown", wake, true); };
+  }, []);
+
+  useEffect(() => {
     let alive = true;
     let timer;
     sound.play(PROLOGUE_SFX[index]);
     const started = Date.now();
-    const spoken = withSound ? narrate(`${scene.title}. ${scene.text}`) : Promise.resolve();
-    spoken.then(() => {
+    narrate(`${scene.title}. ${scene.text}`).then(() => {
       if (!alive) return;
-      const wait = Math.max(withSound ? 1600 : 9000, 7600 - (Date.now() - started));
+      const wait = Math.max(1600, 7600 - (Date.now() - started));
       timer = window.setTimeout(() => alive && next(), wait);
     });
     return () => { alive = false; window.clearTimeout(timer); };
-  }, [index, askAudio]);
+  }, [index, run]);
 
   return (
-    <main className={`screen screen-prologue scene-${index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={next}>
+    <main className={`screen screen-prologue scene-${index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={tapBackdrop}>
       <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} frame={scene.frame} /></div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
@@ -648,18 +662,6 @@ function Prologue({ onDone, onSkip, askAudio: ask = false, onAudio }) {
         <button type="button" className="ghost-button prologue-skip" onClick={() => { stopNarration(); onSkip(); }}>דלגו על הפתיח</button>
       </div>
       {leaving && <div className="story-dissolve" aria-hidden="true" />}
-      {askAudio && (
-        <div className="audio-gate" role="dialog" aria-modal="true" aria-labelledby="audio-gate-title" onClick={(event) => event.stopPropagation()}>
-          <div className="audio-gate-card">
-            <h2 id="audio-gate-title">התיבה הסודית</h2>
-            <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
-            <button type="button" className="primary-button" autoFocus onClick={() => choose(true)}>
-              <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
-            </button>
-            <button type="button" className="text-button" onClick={() => choose(false)}>המשך בלי קול</button>
-          </div>
-        </div>
-      )}
     </main>
   );
 }
@@ -737,8 +739,6 @@ function TeamCrest({ name, lockId }) {
 
 function Opening({ onStart, savedTeams = {} }) {
   const [stage, setStage] = useState("prologue");
-  const [firstRun, setFirstRun] = useState(true);
-  const [withSound, setWithSound] = useState(false);
   const [teams, setTeams] = useState(() => Object.fromEntries(LOCKS.map((lock) => [lock.id, savedTeams[lock.id] || ""])));
 
   const submit = (event) => {
@@ -757,14 +757,9 @@ function Opening({ onStart, savedTeams = {} }) {
   }, [stage]);
 
   if (stage === "prologue") return (
-    <Prologue
-      askAudio={firstRun}
-      onAudio={setWithSound}
-      onDone={(on) => { setFirstRun(false); setWithSound(on); setStage("gate"); }}
-      onSkip={() => { setFirstRun(false); setStage("title"); }}
-    />
+    <Prologue onDone={() => setStage("gate")} onSkip={() => setStage("title")} />
   );
-  if (stage === "gate") return <Gate withSound={withSound} onEnter={() => { sound.init(); sound.setMood("desert"); setStage("title"); }} />;
+  if (stage === "gate") return <Gate withSound onEnter={() => { sound.init(); sound.setMood("desert"); setStage("title"); }} />;
   if (stage === "roster") return <TeamRoster teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
 
   return (
