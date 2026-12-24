@@ -1,9 +1,10 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { sound, narrate, stopNarration } from "./audio.js";
+import { sound, narrate, stopNarration, ROOM_MOODS } from "./audio.js";
 import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
 import { ROOM_ART } from "./room-art.js";
+import { DEED_ORDER, deedPhoto, DEED_CREDITS } from "./rooms/deed-photos.js";
 import briefingBook from "../img/rooms-art/room-02-activity.webp";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES, GATE_LINES, STORY_LINES, WAKE_LINE, CALL_LINE, CHEST_INTRO, BEFORE_OPEN_LINE } from "./rooms/narration-lines.js";
@@ -30,6 +31,7 @@ import "./materials.css";
 import "./world/chest-finale.css";
 import "./world/key-reveal.css";
 import "./room-art.css";
+import "./deeds.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -238,25 +240,25 @@ const LOCKS = [
     caseNote: "מעשה חסד אמיתי משאיר חותם גם אחרי שנים רבות.",
     letter: "י",
     pairs: [
-      { person: "רבקה", deed: "השקתה את אליעזר ואת גמליו." },
-      { person: "רחב", deed: "החביאה את שני המרגלים בביתה." },
-      { person: "רחל", deed: "לפי המסורת, מסרה ללאה את הסימנים כדי שלא תתבייש." },
-      { person: "האישה השונמית", deed: "הכינה לאלישע עליית קיר עם מיטה, שולחן, כיסא ומנורה." },
-      { person: "האלמנה מצרפת", deed: "אפתה לאליהו עוגה מהקמח והשמן האחרונים שנשארו לה." },
-      { person: "בת פרעה", deed: "הצילה את משה מן היאור וגידלה אותו." },
-      { person: "אברהם", deed: "הכניס את שלושת אורחיו לאוהלו והאכילם." },
-      { person: "לוט", deed: "הכניס את האורחים לביתו והציע להם מקום ללון." },
-      { person: "בועז", deed: "הגן על רות ודאג שתוכל ללקט בשדה." },
-      { person: "אביגיל", deed: "הביאה לדוד ולאנשיו לחם, יין, צאן ודבלים." },
-      { person: "רות", deed: "דבקה בנעמי חמותה, ליקטה בשדה ופרנסה אותה." },
-      { person: "יהושבע", deed: "הצילה את יואש התינוק מיד עתליה והסתירה אותו." },
-      { person: "מרים", deed: "שמרה מרחוק על אחיה התינוק שהונח בתיבה ביאור." },
-      { person: "שפרה ופועה", deed: "המיילדות שלא שמעו לפרעה והחיו את הילדים." },
-      { person: "נעמי", deed: "דאגה לכלתה ואמרה לה: ״בתי, הלא אבקש לך מנוח אשר ייטב לך״." },
-      { person: "מיכל בת שאול", deed: "הורידה את דוד בעד החלון והצילה אותו מאנשי שאול." },
-      { person: "רצפה בת איה", deed: "שמרה על גופות בניה יום ולילה מעוף השמים ומחיית השדה." },
-      { person: "הנערה הקטנה בבית נעמן", deed: "אף שנשבתה, דאגה לאדוניה החולה ושלחה אותו אל הנביא שירפא אותו." },
-      { person: "אסתר המלכה", deed: "נכנסה אל המלך שלא כדת, ״וכאשר אבדתי אבדתי״, כדי להציל את עמה." },
+      { person: "רבקה", image: "camels", deed: "השקתה את אליעזר ואת גמליו." },
+      { person: "רחב", image: "red-cord", deed: "החביאה את שני המרגלים בביתה." },
+      { person: "רחל", image: "bed", deed: "לפי המסורת, מסרה ללאה את הסימנים כדי שלא תתבייש." },
+      { person: "האישה השונמית", image: "upper-room", deed: "הכינה לאלישע עליית קיר עם מיטה, שולחן, כיסא ומנורה." },
+      { person: "האלמנה מצרפת", image: "flour-oil", deed: "אפתה לאליהו עוגה מהקמח והשמן האחרונים שנשארו לה." },
+      { person: "בת פרעה", image: "long-arm", deed: "הצילה את משה מן היאור וגידלה אותו." },
+      { person: "אברהם", image: "tent", deed: "הכניס את שלושת אורחיו לאוהלו והאכילם." },
+      { person: "לוט", image: "guest-house", deed: "הכניס את האורחים לביתו והציע להם מקום ללון." },
+      { person: "בועז", image: "wheat", deed: "הגן על רות ודאג שתוכל ללקט בשדה." },
+      { person: "אביגיל", image: "provisions", deed: "הביאה לדוד ולאנשיו לחם, יין, צאן ודבלים." },
+      { person: "רות", image: "gleanings", deed: "דבקה בנעמי חמותה, ליקטה בשדה ופרנסה אותה." },
+      { person: "יהושבע", image: "baby", deed: "הצילה את יואש התינוק מיד עתליה והסתירה אותו." },
+      { person: "מרים", image: "ark", deed: "שמרה מרחוק על אחיה התינוק שהונח בתיבה ביאור." },
+      { person: "שפרה ופועה", image: "newborns", deed: "המיילדות שלא שמעו לפרעה והחיו את הילדים." },
+      { person: "נעמי", image: "bridal-gown", deed: "דאגה לכלתה ואמרה לה: ״בתי, הלא אבקש לך מנוח אשר ייטב לך״." },
+      { person: "מיכל בת שאול", image: "window-rope", deed: "הורידה את דוד בעד החלון והצילה אותו מאנשי שאול." },
+      { person: "רצפה בת איה", image: "ravens", deed: "שמרה על גופות בניה יום ולילה מעוף השמים ומחיית השדה." },
+      { person: "הנערה הקטנה בבית נעמן", image: "remedies", deed: "אף שנשבתה, דאגה לאדוניה החולה ושלחה אותו אל הנביא שירפא אותו." },
+      { person: "אסתר המלכה", image: "crown", deed: "נכנסה אל המלך שלא כדת, ״וכאשר אבדתי אבדתי״, כדי להציל את עמה." },
     ],
     questions: [
       { prompt: "מי נתנה מים לאליעזר ולעשרת גמליו?", options: ["רבקה", "רות", "בת פרעה"], answer: 0 },
@@ -835,7 +837,7 @@ function Opening({ onStart, savedTeams = {} }) {
       <footer className="intro-footer"><span>המקום: מדבר יהודה, בין הסלעים</span><span>התיבה נפתחת רק בלילה אחד</span></footer>
       <details className="photo-credits">
         <summary>צילומים — קרדיטים</summary>
-        <ul>{PHOTO_CREDITS.map((c) => <li key={c.url}><a href={c.url} target="_blank" rel="noreferrer">{c.name}</a> · {c.author} · {c.license}</li>)}</ul>
+        <ul>{[...PHOTO_CREDITS, ...DEED_CREDITS].map((c) => <li key={c.url}><a href={c.url} target="_blank" rel="noreferrer">{c.name}</a> · {c.author} · {c.license}</li>)}</ul>
       </details>
     </main>
   );
@@ -1174,27 +1176,44 @@ function CaseTitle({ eyebrow, title }) {
 }
 
 function MatchingChallenge({ state, lock, onMap, onComplete }) {
-  const [selectedPerson, setSelectedPerson] = useState(null);
+  // The deeds come one at a time as photographs; the matching name is chosen from the list of figures.
+  const deck = useMemo(() => {
+    const ordered = DEED_ORDER.map((key) => lock.pairs.findIndex((pair) => pair.image === key)).filter((i) => i >= 0);
+    return [...ordered, ...lock.pairs.map((_, i) => i).filter((i) => !ordered.includes(i))];
+  }, [lock]);
+  const [step, setStep] = useState(0);
   const [matches, setMatches] = useState({});
+  const [solving, setSolving] = useState(false);
+  const [miss, setMiss] = useState(null);
   const [feedback, setFeedback] = useState("");
-  const matchedCount = Object.keys(matches).length;
-  const deeds = lock.pairs.map((pair, index) => ({ ...pair, pairIndex: index })).reverse();
+  const timers = useRef([]);
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
 
-  const chooseDeed = (deedIndex) => {
-    if (selectedPerson === null) {
-      setFeedback("בחרו תחילה דמות, ואז את המעשה המתאים.");
-      return;
-    }
-    if (selectedPerson === deedIndex) {
-      const nextMatches = { ...matches, [selectedPerson]: deedIndex };
+  const matchedCount = Object.keys(matches).length;
+  const current = deck[step];
+  const pair = lock.pairs[current];
+  const nextPair = lock.pairs[deck[step + 1]];
+
+  const choosePerson = (personIndex) => {
+    if (solving || pair === undefined || matches[personIndex]) return;
+    if (personIndex === current) {
+      const nextMatches = { ...matches, [current]: true };
       setMatches(nextMatches);
-      setSelectedPerson(null);
-      setFeedback("התאמה נמצאה. החסד נשמר בארכיון.");
-      if (Object.keys(nextMatches).length === lock.pairs.length) onComplete(lock.id, lock.questions.length);
+      setMiss(null);
+      setSolving(true);
+      setFeedback(`נכון. ${pair.person} — החסד נשמר בארכיון.`);
+      later(() => {
+        setSolving(false);
+        setStep((s) => s + 1);
+        setFeedback("");
+        if (Object.keys(nextMatches).length === lock.pairs.length) onComplete(lock.id, lock.questions.length);
+      }, 2200);
       return;
     }
-    setSelectedPerson(null);
-    setFeedback("החיבור הזה לא מתאים. קראו שוב את התיק ונסו צמד אחר.");
+    setMiss(personIndex);
+    setFeedback("לא זו הדמות. התבוננו שוב בתמונה ובמעשה, ונסו שם אחר.");
+    later(() => setMiss((m) => (m === personIndex ? null : m)), 1800);
   };
 
   return (
@@ -1204,33 +1223,39 @@ function MatchingChallenge({ state, lock, onMap, onComplete }) {
       <CaseTitle eyebrow={`תיק התאמות • מנעול 07 מתוך 12`} title={lock.title} />
       <section className="matching-panel">
         <div className="matching-heading">
-          <div><p className="question-label">חיבור בין דמות למעשה</p><h2>מי עשתה חסד עם מי?</h2></div>
+          <div><p className="question-label">חיבור בין דמות למעשה</p><h2>מי עשתה את החסד הזה?</h2></div>
           <div className="match-counter" aria-live="polite"><strong>{matchedCount}</strong><span> / {lock.pairs.length}</span></div>
         </div>
-        <div className="scroll-box" aria-hidden="true">{lock.pairs.map((pair, index) => <span key={pair.person} className={`mini-scroll ${Object.prototype.hasOwnProperty.call(matches, index) ? "is-open" : ""}`} />)}</div>
-        <p className="matching-instruction">בחרו שם בעמודה אחת, ואז את המעשה המתאים בעמודה השנייה.</p>
-        <div className="matching-columns">
-          <div className="matching-column" role="group" aria-label="דמויות">
+        <div className="scroll-box" aria-hidden="true">{deck.map((i) => <span key={lock.pairs[i].person} className={`mini-scroll ${matches[i] ? "is-open" : ""}`} />)}</div>
+        <p className="matching-instruction">התבוננו בתמונה ובמעשה הכתוב עליה, ובחרו מהרשימה את הדמות שעשתה אותו.</p>
+        <div className="matching-columns deed-gallery-layout">
+          <div className="matching-column persons-column" role="group" aria-label="דמויות">
             <h3>הדמות</h3>
-            {lock.pairs.map((pair, index) => {
-              const isMatched = Object.prototype.hasOwnProperty.call(matches, index);
-              return (
-                <button key={pair.person} type="button" className={`match-card person-card ${selectedPerson === index ? "match-selected" : ""} ${isMatched ? "match-done" : ""}`} onClick={() => { if (!isMatched) { setSelectedPerson(index); setFeedback(""); } }} disabled={isMatched} aria-pressed={selectedPerson === index}>
-                  <span>{pair.person}</span><small>{isMatched ? "הותאם ✓" : "בחירה"}</small>
-                </button>
-              );
-            })}
+            <div className="persons-grid">
+              {lock.pairs.map((p, index) => {
+                const isMatched = Boolean(matches[index]);
+                const isHit = solving && index === current;
+                return (
+                  <button key={p.person} type="button" className={`match-card person-card ${isMatched ? "match-done" : ""} ${isHit ? "match-hit" : ""} ${miss === index ? "match-miss" : ""}`} onClick={() => choosePerson(index)} disabled={isMatched && !isHit}>
+                    <span>{p.person}</span><small>{isMatched ? "הותאם ✓" : "בחירה"}</small>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="matching-column deeds-column" role="group" aria-label="מעשי חסד">
-            <h3>המעשה</h3>
-            {deeds.map((item) => {
-              const isMatched = Object.prototype.hasOwnProperty.call(matches, item.pairIndex);
-              return (
-                <button key={item.deed} type="button" className={`match-card deed-card ${isMatched ? "match-done" : ""}`} onClick={() => { if (!isMatched) chooseDeed(item.pairIndex); }} disabled={isMatched}>
-                  <span>{item.deed}</span><small>{isMatched ? "נמצא הצמד ✓" : "התאמה"}</small>
-                </button>
-              );
-            })}
+          <div className="deed-stage" role="group" aria-label="המעשה">
+            {pair ? (
+              <figure key={current} className={`deed-photo-card ${solving ? "is-solved" : ""}`}>
+                <img className="deed-photo" src={deedPhoto(pair.image) || MISSING_IMAGE} alt="" draggable="false" />
+                <span className="deed-photo-shade" aria-hidden="true" />
+                <span className="deed-file-no">תיק {String(step + 1).padStart(2, "0")} / {deck.length}</span>
+                <figcaption><p>{pair.deed}</p></figcaption>
+                {solving && <div className="deed-seal" aria-hidden="true"><span>{pair.person}</span></div>}
+              </figure>
+            ) : (
+              <div className="deed-photo-card deed-all-done"><p>כל תיקי החסד הותאמו.</p></div>
+            )}
+            {nextPair && deedPhoto(nextPair.image) && <img className="deed-preload" src={deedPhoto(nextPair.image)} alt="" aria-hidden="true" />}
           </div>
         </div>
         {feedback && <p className="answer-feedback" role="status" aria-live="polite">{feedback}</p>}
@@ -1754,7 +1779,7 @@ function App() {
       }
     }
     if (state.screen === "room" && lock) {
-      sound.setMood(lock.kind === "rapid" ? "alarm" : lock.id === 12 ? "heart" : lock.id === 1 ? "lab" : lock.kind === "wordplay" ? "puzzle" : "room");
+      sound.setMood(ROOM_MOODS[lock.id] || "room");
       sound.play("whoosh");
       // The room's opening narration is spoken by its briefing (RoomScreen), before the activity appears.
     }

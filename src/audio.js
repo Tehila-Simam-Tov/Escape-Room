@@ -13,16 +13,55 @@ const MOODS = {
   desert: { chords: [[50, 57, 62, 66], [51, 58, 63, 67], [48, 55, 60, 63], [50, 57, 62, 66]], scale: [62, 63, 66, 67, 69, 70, 72, 74], beat: 0.62, pluck: 0.4, wind: 0.55, birds: true, cutoff: 1500 },
   map: { chords: [[50, 57, 62, 66], [55, 62, 67, 71], [51, 58, 63, 67], [50, 57, 62, 69]], scale: [62, 63, 66, 67, 69, 70, 74], beat: 0.55, pluck: 0.5, wind: 0.35, birds: true, cutoff: 1900 },
   room: { chords: [[45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59], [40, 47, 52, 55]], scale: [57, 60, 62, 64, 67, 69, 72], beat: 0.7, pluck: 0.38, wind: 0.22, cutoff: 1100 },
-  alarm: { chords: [[45, 52, 57, 60], [46, 53, 58, 61], [43, 50, 55, 59], [45, 52, 57, 64]], scale: [69, 72, 76, 81], beat: 0.22, pluck: 0.45, wind: 0, cutoff: 2200, pulse: true, drive: true },
   heart: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]], scale: [62, 66, 69, 71, 74, 78], beat: 0.8, pluck: 0.3, wind: 0.15, cutoff: 1400, heartbeat: true },
-  lab: { chords: [[48, 55, 60, 64], [45, 52, 57, 64], [41, 48, 55, 60], [43, 50, 55, 62]], scale: [72, 74, 76, 79, 81, 84], beat: 0.5, pluck: 0.45, wind: 0.08, cutoff: 2400, glass: true },
-  puzzle: { chords: [[50, 57, 62, 66], [52, 59, 64, 67], [47, 54, 59, 62], [45, 52, 57, 61]], scale: [62, 64, 66, 69, 71, 74], beat: 0.6, pluck: 0.42, wind: 0.05, cutoff: 2000, glass: true },
   // the station through the hours: sunset warmer and slower, dusk in minor, night sparse with glassy stars
   mapSunset: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [55, 62, 67, 71], [52, 59, 64, 67]], scale: [62, 64, 66, 69, 71, 74], beat: 0.62, pluck: 0.42, wind: 0.4, birds: true, cutoff: 1600 },
   mapDusk: { chords: [[47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 60], [42, 49, 54, 57]], scale: [59, 62, 64, 66, 69, 71], beat: 0.72, pluck: 0.32, wind: 0.45, cutoff: 1250 },
   mapNight: { chords: [[45, 52, 57, 61], [42, 49, 54, 57], [43, 50, 55, 59], [45, 52, 57, 64]], scale: [69, 73, 76, 78, 81, 85], beat: 0.85, pluck: 0.22, wind: 0.3, cutoff: 1050, glass: true },
   treasure: { chords: [[50, 57, 62, 66], [45, 52, 57, 61], [47, 54, 59, 62], [43, 50, 55, 59]], scale: [62, 66, 69, 71, 74, 78, 81], beat: 0.45, pluck: 0.6, wind: 0.1, cutoff: 2600 },
+
+  // ---- a tune of its own for each room ----
+  // melody: one character per step, "." a rest, a digit an index into the current chord
+  //   (0-3 the chord's notes, 4-7 the same an octave up, 8-b two octaves up), so the motif follows the harmony.
+  // lead: "pluck" or "bell". bass: semitones above the chord's root per step (null = rest).
+  // drum: per step "D" a soft low drum, "T" a light tap. swing: delays every second step by this share of a beat.
+  // room 1 - the zoomed-in pictures: curious, glassy
+  lab: { chords: [[48, 55, 60, 64], [45, 52, 57, 64], [41, 48, 55, 60], [43, 50, 55, 62]], scale: [72, 74, 76, 79, 81, 84], beat: 0.5, pluck: 0.15, wind: 0.08, cutoff: 2400, glass: true,
+    lead: "bell", melody: "4.6.5.7.6.......4.5.6.7.8......." },
+  // room 2 - the diary: a gentle music box
+  diary: { chords: [[50, 57, 62, 66], [47, 54, 59, 62], [43, 50, 55, 59], [45, 52, 57, 61]], scale: [62, 66, 69, 71, 74], beat: 0.6, pluck: 0.1, wind: 0.1, cutoff: 1500,
+    lead: "bell", melody: "8...6...7.6.5...4...5.6.7......." },
+  // room 3 - the suspect's face: a sneaky detective walk with finger snaps
+  suspect: { chords: [[45, 52, 57, 60], [45, 52, 57, 60], [41, 48, 53, 57], [40, 47, 52, 56]], scale: [57, 60, 62, 64, 67], beat: 0.3, pluck: 0.04, wind: 0.05, cutoff: 1300, swing: 0.3,
+    lead: "pluck", melody: "4.4.6...5.4.3...4.6.7.6.5.......", bass: [0, null, 7, null, 12, null, 7, null], drum: "....T.......T..." },
+  // room 4 - the alarm: stormy, fast and bouncy
+  alarm: { chords: [[45, 52, 57, 60], [46, 53, 58, 61], [43, 50, 55, 59], [45, 52, 57, 64]], scale: [69, 72, 76, 81], beat: 0.22, pluck: 0.12, wind: 0, cutoff: 2200, pulse: true, drive: true,
+    lead: "pluck", melody: "4.4.7.4.6.5.4...4.4.7.4.8.7.6.5." },
+  // room 5 - the recordings: a light, happy groove (it falls quiet under the clips)
+  studio: { chords: [[48, 55, 60, 64], [45, 52, 57, 60], [41, 48, 53, 57], [43, 50, 55, 59]], scale: [60, 62, 64, 67, 69, 72], beat: 0.32, pluck: 0.06, wind: 0, cutoff: 2000,
+    lead: "pluck", melody: "4.5.6...6.5.4...5.6.7...6.......", bass: [0, null, null, 12, null, null, 7, null], drum: "D...T...D.D.T..." },
+  // room 6 - the library: solemn and slow
+  library: { chords: [[50, 57, 62, 65], [46, 53, 58, 62], [43, 50, 55, 58], [45, 52, 57, 61]], scale: [62, 65, 67, 69, 72], beat: 0.85, pluck: 0.14, wind: 0.12, cutoff: 1000,
+    lead: "bell", melody: "4...5...6.......5...4...3......." },
+  // room 7 - the files of kindness: warm and hopeful, a gentle lilt
+  kindness: { chords: [[43, 50, 55, 59], [40, 47, 52, 55], [36, 43, 48, 52], [38, 45, 50, 54]], scale: [62, 64, 67, 69, 71, 74], beat: 0.4, pluck: 0.06, wind: 0.1, birds: true, cutoff: 1800, swing: 0.2,
+    lead: "pluck", melody: "4..5..6...5.4...6..7..8...7.6...", bass: [0, null, null, 7, null, null, 12, null] },
+  // room 8 - the crossword: playful and bouncy
+  puzzle: { chords: [[50, 57, 62, 66], [52, 59, 64, 67], [47, 54, 59, 62], [45, 52, 57, 61]], scale: [62, 64, 66, 69, 71, 74], beat: 0.3, pluck: 0.06, wind: 0.05, cutoff: 2000, glass: true,
+    lead: "pluck", melody: "4.6.4.7.6.5.4...5.7.5.8.7.6.5...", bass: [0, null, 12, null], drum: "D...T.T.D...T..." },
+  // room 9 - the treasure that needs no more: a desert caravan with a hand drum
+  caravan: { chords: [[50, 57, 62, 66], [51, 58, 63, 67], [48, 55, 60, 63], [50, 57, 62, 66]], scale: [62, 63, 66, 67, 69, 70, 72], beat: 0.3, pluck: 0.05, wind: 0.3, cutoff: 1700,
+    lead: "pluck", melody: "4.5.6.5.4...7.6.5.6.5.4.........", bass: [0, null, null, null, 7, null, null, null], drum: "DT.TD.T." },
+  // room 10 - the person behind the picture: tender and warm
+  tender: { chords: [[46, 53, 58, 62], [41, 48, 53, 57], [43, 50, 55, 58], [39, 46, 51, 55]], scale: [58, 62, 65, 67, 70], beat: 0.75, pluck: 0.12, wind: 0.1, cutoff: 1300,
+    lead: "bell", melody: "6...5...4.......5...6...7......." },
+  // room 11 - the book of rules: a light, stately march
+  court: { chords: [[48, 55, 60, 64], [41, 48, 53, 57], [43, 50, 55, 59], [48, 55, 60, 64]], scale: [60, 64, 67, 72], beat: 0.38, pluck: 0.05, wind: 0.05, cutoff: 1800,
+    lead: "pluck", melody: "4...4.5.6...4...7...6.5.4.......", bass: [0, null, 7, null], drum: "D.......D...T.T." },
 };
+
+// The tune of each room (room 12, the last key, keeps its heartbeat).
+export const ROOM_MOODS = { 1: "lab", 2: "diary", 3: "suspect", 4: "alarm", 5: "studio", 6: "library", 7: "kindness", 8: "puzzle", 9: "caravan", 10: "tender", 11: "court", 12: "heart" };
 
 class SoundEngine {
   constructor() {
@@ -187,9 +226,29 @@ class SoundEngine {
       const chord = m.chords[Math.floor(this.step / barLength) % m.chords.length];
       if (this.step % barLength === 0) this.pad(chord, t, m.beat * barLength, m.cutoff);
       if (this.step % barLength === 0) this.drone(chord[0] - 12, t, m.beat * barLength);
+      // a swung beat: every second step comes a little late
+      const st = m.swing && this.step % 2 === 1 ? t + m.beat * m.swing : t;
       if (Math.random() < m.pluck) {
         const note = m.scale[Math.floor(Math.random() * m.scale.length)];
-        this.pluck(note, t, 0.08 + Math.random() * 0.06);
+        this.pluck(note, st, 0.08 + Math.random() * 0.06);
+      }
+      if (m.melody) {
+        const ch = m.melody[this.step % m.melody.length];
+        if (ch !== ".") {
+          const i = parseInt(ch, 16);
+          const n = chord[i % 4] + 12 * Math.floor(i / 4);
+          if (m.lead === "bell") this.bellNote(n, st);
+          else this.pluck(n, st, 0.1);
+        }
+      }
+      if (m.bass) {
+        const off = m.bass[this.step % m.bass.length];
+        if (off != null) this.voice("triangle", NOTE(chord[0] - 12 + off), st, m.beat * 0.9, 0.08, this.musicBus, { attack: 0.006, release: m.beat * 0.6 });
+      }
+      if (m.drum) {
+        const d = m.drum[this.step % m.drum.length];
+        if (d === "D") this.kick(st, 0.3, 62);
+        if (d === "T") this.tap(st);
       }
       if (m.pulse && this.step % 2 === 0) this.kick(t, 0.5);
       if (m.drive) this.voice("triangle", NOTE(chord[(this.step % 4)] - 12), t, m.beat * 0.9, 0.05, this.musicBus, { attack: 0.005, release: m.beat * 0.6 });
@@ -248,6 +307,29 @@ class SoundEngine {
     filter.connect(this.musicBus);
     this.voice("triangle", NOTE(n), t, 1.8, gain, filter, { attack: 0.005, release: 1.7 });
     this.voice("sine", NOTE(n + 12), t, 1.2, gain * 0.4, filter, { attack: 0.005, release: 1.1 });
+  }
+
+  // a soft bell note for the slower tunes
+  bellNote(n, t) {
+    this.voice("sine", NOTE(n), t, 2.4, 0.05, this.musicBus, { attack: 0.004, release: 2.3 });
+    this.voice("sine", NOTE(n + 12), t, 1.2, 0.012, this.musicBus, { attack: 0.004, release: 1.1 });
+  }
+
+  // a light tap of the hand drum / a finger snap
+  tap(t) {
+    const ctx = this.ctx;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = 2600;
+    bp.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+    src.connect(bp).connect(g).connect(this.musicBus);
+    src.start(t, Math.random());
+    src.stop(t + 0.08);
   }
 
   chime(n, t) {
