@@ -13,6 +13,7 @@ import { ThemedStage, THEMED_ROOMS } from "./rooms/ThemedStage.jsx";
 import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
+import { ChestFinaleCinema } from "./world/ChestFinaleCinema.jsx";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import "./styles.css";
 import "./upgrade.css";
@@ -21,6 +22,7 @@ import "./world.css";
 import "./immersive.css";
 import "./design-system.css";
 import "./materials.css";
+import "./world/chest-finale.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -28,7 +30,6 @@ const SECRET = "האהבה היא אוצר";
 const EVIDENCE_IMAGES = Array.from({ length: 12 }, (_, i) => MEDIA_MANIFEST.rooms[i + 1].src);
 const ROOM_FALLBACK = (id) => MEDIA_MANIFEST.rooms[id]?.fallbackGradient || "#16100B";
 const stationImage = MEDIA_MANIFEST.hub.src;
-const scrollImage = MEDIA_MANIFEST.finale.src;
 // Narration texts the game master replaced (read once when the app loads).
 const NARRATION_OVERRIDES = loadOverrides().narration;
 
@@ -1372,7 +1373,9 @@ const UNLOCK_MOMENTS = {
 function KeyReveal({ lock, completed, team, onMap, onNext }) {
   const completedCount = Object.keys(completed).length;
   const nextLock = LOCKS.find((item) => !completed[item.id]);
-  const moment = UNLOCK_MOMENTS[lock.id] || { sfx: "unlock", lines: [] };
+  const moment = lock.id === 12 && completedCount < 12
+    ? { sfx: "swell", lines: ["הלב שעל התיבה מתחיל להאיר.", "מנעול 12 נפתח — לב טוב.", `${completedCount} מתוך 12 מנעולים פתוחים.`] }
+    : UNLOCK_MOMENTS[lock.id] || { sfx: "unlock", lines: [] };
   const [line, setLine] = useState(0);
   const [phase, setPhase] = useState(0);
   const [flight, setFlight] = useState({ dx: 0, dy: 0 });
@@ -1579,78 +1582,6 @@ function PasswordScreen({ state, onBack, onOpenChest }) {
         </details>
         <p className="password-footnote">ניסיון שגוי לא מוחק את המידע שנאסף.</p>
       </section>
-    </main>
-  );
-}
-
-const SCROLL_LINES = [
-  "״בני, מה אני מבקש מכם?",
-  "שתהיו אוהבים זה את זה",
-  "ומכבדים זה את זה...״",
-];
-
-function TreasureScreen({ state, onMap }) {
-  const virtues = LOCKS.map((lock) => lock.virtue);
-  const [phase, setPhase] = useState(0);
-  const [lit, setLit] = useState(0);
-  const [run, setRun] = useState(0);
-
-  useEffect(() => {
-    let alive = true;
-    const timers = [];
-    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
-    setPhase(0);
-    setLit(0);
-    sound.play("swell");
-    for (let i = 1; i <= 12; i += 1) at(500 + i * 260, () => { setLit(i); sound.play(i === 12 ? "unlock" : "click"); if (i === 12) sound.play("lockChord"); });
-    at(4200, () => { setPhase(1); sound.play("chest"); });
-    at(7600, () => {
-      setPhase(2);
-      sound.play("page");
-      narrate(`עם הקרן הראשונה של השחר, המכסה עלה לאט. ובתוך התיבה, מעל הזהב, חיכתה מגילה עתיקה. בני, מה אני מבקש מכם? שתהיו אוהבים זה את זה, ומכבדים זה את זה. האוצר האמיתי הוא אהבה. האוצר האמיתי הוא כבוד. והאוצר האמיתי הוא הלב הטוב.`);
-    });
-    at(10500, () => setPhase(3));
-    return () => { alive = false; timers.forEach(window.clearTimeout); };
-  }, [run]);
-
-  return (
-    <main className={`screen screen-treasure phase-${phase}`} dir="rtl" id="main-content" tabIndex="-1">
-      <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
-      <section className="treasure-stage" aria-label="פתיחת התיבה">
-        {phase >= 1 && <LightBurst intensity={0.6} />}
-        <Chest completed={phase >= 1 ? state.completed : {}} lit={lit} open={phase >= 1} size="hero" />
-        <div className="treasure-label">{phase === 0 ? `${lit} / 12 מנעולים נפתחים...` : "כל 12 המנעולים נפתחו"}</div>
-      </section>
-      {phase >= 2 && (
-        <section className="treasure-layout">
-          <div className="opened-chest-scene">
-            <img className="opened-chest-image" src={scrollImage} alt="מגילה עתיקה עם חותם שעווה" />
-          </div>
-          <article className="scroll-panel">
-            <p className="eyebrow">המגילה הסודית <span>•</span> נפתחה</p>
-            <h1 className="gold-title">האוצר האמיתי</h1>
-            <div className="scroll-rule" aria-hidden="true"><i /><span>✦</span><i /></div>
-            <blockquote>{SCROLL_LINES.map((line, i) => <span key={line} style={{ "--d": `${0.4 + i * 0.9}s` }}>{line}</span>)}</blockquote>
-            <p className="scroll-explanation">עם הקרן הראשונה של השחר, המכסה עלה לאט. אור זהוב הציף את הרי המדבר — ובתוך התיבה, מעל הזהב, חיכתה מגילה עתיקה קשורה בסרט זהוב.</p>
-            <p className="scroll-explanation">לאורך המסע ראיתן, הקשבתן, התחשבתן, ויתרתן ובחרתן בטוב. הזהב שבתיבה הוא רק סמל — האוצר האמיתי הוא הקשר, האהבה והכבוד שבין האנשים.</p>
-            {phase >= 3 && (
-              <>
-                <section className="virtue-summary" aria-label="המידות שהתגלו במסע">
-                  <h2>12 המפתחות שמצאתן</h2>
-                  <ul>{virtues.map((virtue, index) => <li key={virtue} style={{ "--i": index }}><span>{String(index + 1).padStart(2, "0")}</span>{virtue}</li>)}</ul>
-                </section>
-                <p className="treasure-question">הצלחתן לפתוח את התיבה. אבל האם תצליחו לשמור על האוצר שמצאתן גם לאחר שהמשחק יסתיים?</p>
-                <p className="event-treasure-note">התיבה חיכתה ל{HEROINE} — והיא מצאה בה את מה שהיה בתוכה מההתחלה. המסע במדבר הסתיים — המטמון וההפתעות שהוכנו לאירוע מחכים לכן עכשיו.</p>
-                <div className="treasure-actions">
-                  <button type="button" className="primary-button" onClick={onMap}>לחזור אל התיבה <span aria-hidden="true">←</span></button>
-                  <button type="button" className="ghost-button" onClick={() => { stopNarration(); setRun((r) => r + 1); }}>↺ לצפות שוב בפתיחה</button>
-                </div>
-              </>
-            )}
-          </article>
-        </section>
-      )}
-      <footer className="screen-footer"><span>הגיע הזמן לקחת את האוצר איתכן</span><span>טוב לב פותח הכול</span></footer>
     </main>
   );
 }
@@ -1912,7 +1843,7 @@ function App() {
   );
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
-  if (state.screen === "treasure") return withStorageNotice(<TreasureScreen state={state} onMap={backToMap} />);
+  if (state.screen === "treasure") return withStorageNotice(<ChestFinaleCinema locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
 }
 

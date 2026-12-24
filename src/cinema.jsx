@@ -191,18 +191,18 @@ const SLAT_STYLES = Array.from({ length: SLATS }, (_, i) => {
   return face(W, SLAT_H, `translate3d(0, ${em(y)}, ${em(z)}) rotateX(${(90 - phi).toFixed(2)}deg)`, { "--shade": (0.25 + Math.abs(phi) / ARC * 0.25 + (phi < 0 ? 0.15 : 0)).toFixed(2) });
 });
 
-export function Chest({ completed = {}, current = null, open = false, lit = null, onLock, size = "large", names = null }) {
+export function Chest({ completed = {}, current = null, open = false, lit = null, onLock, size = "large", names = null, empty = false }) {
   const ref = useRef(null);
   usePointerTilt(ref);
   return (
-    <div className={`chest chest-${size} ${open ? "is-open" : ""}`} ref={ref} role="group" aria-label="התיבה הסודית עם 12 מנעולים">
+    <div className={`chest chest-${size} ${open ? "is-open" : ""} ${empty ? "is-empty" : ""}`} ref={ref} role="group" aria-label="התיבה הסודית עם 12 מנעולים">
       <div className="chest-aura" aria-hidden="true" />
       <div className="chest-beam" aria-hidden="true" />
       <div className="c3-stage">
         <div className="c3">
           <div className="c3-shadow" style={face(W + 1, D + 6, `translate3d(0, ${em(H / 2 + 0.05)}, 0) rotateX(90deg)`)} />
           <div className="c3-body">
-            <div className="c3-face c3-inner" style={face(W - 0.5, D - 0.5, `translate3d(0, ${em(-H / 2 + 3.4)}, 0) rotateX(90deg)`)}><i /><i /><i /><i /><i /></div>
+            <div className="c3-face c3-inner" style={face(W - 0.5, D - 0.5, `translate3d(0, ${em(-H / 2 + 3.4)}, 0) rotateX(90deg)`)}>{!empty && <><i /><i /><i /><i /><i /></>}</div>
             <div className="c3-face c3-wood c3-back" style={face(W, H, `rotateY(180deg) translateZ(${em(D / 2)})`)} />
             <div className="c3-face c3-wood c3-side c3-left" style={face(D, H, `rotateY(-90deg) translateZ(${em(W / 2)})`)}><span className="c3-handle" /></div>
             <div className="c3-face c3-wood c3-side c3-right" style={face(D, H, `rotateY(90deg) translateZ(${em(W / 2)})`)}><span className="c3-handle" /></div>

@@ -29,7 +29,9 @@ LOCKS.forEach((lock) => {
 Object.values(SECTION_LINES).forEach((line) => lines.push(line));
 // Fixed lines written directly as narrate(`...`) in the code (main.jsx and the room components).
 const roomDir = path.join(root, "src/rooms");
-const sources = [source, ...readdirSync(roomDir).filter((f) => f.endsWith(".jsx")).map((f) => readFileSync(path.join(roomDir, f), "utf8"))].join("\n");
+const worldDir = path.join(root, "src/world");
+const jsxIn = (dir) => readdirSync(dir).filter((f) => f.endsWith(".jsx")).map((f) => readFileSync(path.join(dir, f), "utf8"));
+const sources = [source, ...jsxIn(roomDir), ...jsxIn(worldDir)].join("\n");
 for (const match of sources.matchAll(/narrate\(\s*[`"]([^`"]*)[`"]\s*\)/g)) {
   const text = match[1];
   const placeholders = text.match(/\$\{[^}]+\}/g) || [];

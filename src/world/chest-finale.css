@@ -1,0 +1,153 @@
+/* =====================================================================
+   The finale: the chest opens and a good heart rises out of it.
+   One full-screen film; the words sit on soft scrims of light, never in boxes over the chest.
+   ===================================================================== */
+main.screen.finale-cinema {
+  --reveal-void: #070504;
+  --reveal-umber: #19120C;
+  --reveal-bronze: #5B4024;
+  --reveal-gold-warm: #E5B454;
+  --reveal-gold-spark: #FFE69C;
+  --reveal-heart-core: #FFB84D;
+  --reveal-heart-rose: #D96B43;
+  --reveal-dawn: #FFF5DC;
+  --reveal-unlock: #2E9A7A;
+  --reveal-ink: #FBF2DC;
+  --reveal-ink-sub: #D6C39E;
+  --cam: 0;
+  --dawn: 0;
+  --beams: 0;
+
+  position: relative; z-index: 2; width: 100%; height: 100dvh; min-height: 0; overflow: hidden; padding: 0; margin: 0; max-width: none;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 62%, rgba(91, 64, 36, .55), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, var(--reveal-umber), var(--reveal-void) 78%);
+  color: var(--reveal-ink);
+}
+.finale-cinema:focus { outline: none; }
+/* the dawn that fills the air as the lid rises */
+.finale-cinema > .finale-dawn {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 48%, rgba(255, 245, 220, .22), transparent 70%),
+    radial-gradient(ellipse 120% 70% at 50% 100%, rgba(229, 180, 84, .16), transparent 70%);
+  opacity: var(--dawn);
+}
+/* the edge of the frame stays dark, like a film */
+.finale-cinema::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+  background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(7, 5, 4, .85));
+}
+
+/* ---- the row of the twelve locks ---- */
+.finale-locks {
+  position: relative; z-index: 4; grid-row: 1; list-style: none; margin: clamp(14px, 3vh, 30px) 0 0; padding: 0;
+  display: flex; gap: clamp(4px, .8vw, 12px); direction: rtl;
+}
+.finale-locks li {
+  display: grid; justify-items: center; gap: 3px; width: clamp(24px, 4.2vw, 52px);
+}
+.finale-locks b {
+  display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 30% 30% 22% 22%;
+  font: 700 clamp(13px, 2vw, 24px)/1 var(--font-display, "Frank Ruhl Libre", serif);
+  color: var(--reveal-umber);
+  background: linear-gradient(180deg, #6d4c2b, var(--reveal-bronze) 60%, #3b2914);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .18), 0 2px 6px rgba(0, 0, 0, .6);
+  transition: background 1.2s ease, box-shadow 1.2s ease, color 1.2s ease;
+}
+.finale-locks small { font-size: clamp(9px, .9vw, 12px); letter-spacing: .08em; color: var(--reveal-ink-sub); opacity: .55; transition: opacity 1.2s, color 1.2s; }
+.finale-locks li.is-lit b {
+  color: #3a210c;
+  background: linear-gradient(180deg, var(--reveal-gold-spark), var(--reveal-gold-warm) 55%, #a8772f);
+  box-shadow: inset 0 1px 0 rgba(255, 250, 230, .7), 0 0 14px rgba(229, 180, 84, .55), 0 0 0 1px rgba(46, 154, 122, .55);
+}
+.finale-locks li.is-lit small { opacity: 1; color: var(--reveal-gold-spark); }
+
+/* thin rays from each lock down to the lid; they fade once the lid rises */
+.finale-cinema > .finale-beams { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; opacity: var(--beams); }
+.finale-beams line { stroke: var(--reveal-gold-spark); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0; transition: opacity 1s ease; }
+.finale-beams line.is-lit { opacity: .32; }
+
+/* ---- the chest, and the camera that leans in on it ---- */
+.finale-camera {
+  position: relative; z-index: 1; grid-row: 2; align-self: center; width: 100%;
+  transform: perspective(1200px) scale(calc(1 + var(--cam) * .07)) rotateX(calc(var(--cam) * 3deg)) translateY(calc(var(--cam) * 2%));
+  transform-origin: 50% 60%;
+}
+.finale-chest { display: grid; place-items: center; }
+.finale-chest .chest-hero { font-size: min(15px, 2.2vw, 1.75vh); }
+.finale-chest .chest { animation: none; }
+.finale-chest .chest-aura, .finale-chest .chest-beam, .finale-chest .chest-glow { display: none; }
+.finale-chest .chest.is-open .c3-lid { transition-duration: 3.2s; transition-timing-function: cubic-bezier(.5, 0, .2, 1); }
+/* the empty chest: only warm wood and the light of dawn inside, no coins */
+.finale-chest .chest.is-empty .c3-inner {
+  background: radial-gradient(ellipse at 50% 45%, var(--reveal-dawn) 0%, var(--reveal-heart-core) 22%, var(--reveal-bronze) 62%, var(--reveal-umber) 100%);
+}
+.finale-chest .chest.is-empty.is-open .c3-inner { box-shadow: 0 0 5em 1.5em rgba(255, 245, 220, .45); }
+.finale-chest .c3-lock.is-open .c3-lockbody { box-shadow: 0 0 0 .1em rgba(46, 154, 122, .7), 0 0 .8em rgba(229, 180, 84, .6); }
+
+/* the canvas of light over everything of the chest */
+.finale-cinema > .finale-light { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+/* ---- the words ---- */
+.finale-words {
+  position: relative; z-index: 4; grid-row: 3; width: min(980px, 94vw); min-height: clamp(96px, 17vh, 170px);
+  display: grid; align-content: center; justify-items: center; text-align: center; gap: clamp(4px, 1vh, 10px);
+  padding: 0 clamp(12px, 3vw, 40px);
+}
+.finale-words::before {
+  content: ""; position: absolute; inset: -30% -10%; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 55% 50% at 50% 55%, rgba(7, 5, 4, .7), transparent 72%);
+}
+.finale-words h1 {
+  margin: 0; font: 900 clamp(26px, 4.4vw, 58px)/1.15 var(--font-display, "Frank Ruhl Libre", serif); letter-spacing: .06em;
+  color: var(--reveal-gold-spark);
+  text-shadow: 0 0 18px rgba(229, 180, 84, .45), 0 2px 0 rgba(7, 5, 4, .7);
+  animation: finale-rise 2.4s cubic-bezier(.2, .7, .2, 1) both;
+}
+.finale-words blockquote { margin: 0; display: grid; gap: .15em; font: 400 clamp(16px, 2.1vw, 27px)/1.5 "David Libre", var(--font-display, serif); color: var(--reveal-ink); letter-spacing: .02em; }
+.finale-words blockquote span { animation: finale-rise 2.6s cubic-bezier(.2, .7, .2, 1) both; text-shadow: 0 1px 10px rgba(7, 5, 4, .9); }
+.finale-words blockquote span:nth-child(1) { animation-delay: 1.1s; }
+.finale-words blockquote span:nth-child(2) { animation-delay: 2.2s; }
+@keyframes finale-rise { from { opacity: 0; transform: translateY(14px); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* ---- the actions, below the heart and the lid ---- */
+.finale-actions {
+  position: relative; z-index: 4; grid-row: 4; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  padding: 0 16px clamp(16px, 3.4vh, 34px); min-height: 52px;
+}
+.finale-actions .primary-button, .finale-actions .ghost-button { animation: finale-rise 1.6s ease both; }
+.finale-actions .finale-skip { position: fixed; top: clamp(12px, 2.4vh, 24px); left: clamp(12px, 2vw, 24px); z-index: 6; opacity: .72; font-size: 14px; }
+.finale-skip:hover, .finale-skip:focus-visible { opacity: 1; }
+
+/* ---- the epilogue that "המשך" opens: a strip of parchment light at the bottom ---- */
+.finale-cinema > .finale-epilogue {
+  position: absolute; z-index: 5; inset-inline: 0; bottom: 0; max-height: 62dvh; overflow: auto;
+  padding: clamp(26px, 5vh, 48px) clamp(16px, 6vw, 80px) calc(clamp(16px, 3.4vh, 34px) + 64px);
+  text-align: center; color: var(--reveal-ink);
+  background: linear-gradient(180deg, transparent, rgba(25, 18, 12, .94) 22%, rgba(7, 5, 4, .97));
+  animation: finale-rise 1.2s ease both;
+}
+.finale-epilogue h2 { margin: 0 0 12px; font: 700 clamp(20px, 2.4vw, 30px)/1.2 var(--font-display, serif); color: var(--reveal-gold-warm); }
+.finale-epilogue ul { list-style: none; margin: 0 auto 14px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; max-width: 900px; }
+.finale-epilogue li { color: var(--reveal-ink-sub); font-size: clamp(14px, 1.4vw, 17px); animation: finale-rise .9s calc(var(--i) * 70ms) ease both; }
+.finale-epilogue li span { margin-inline-end: 6px; color: var(--reveal-gold-warm); font-size: .8em; }
+.finale-epilogue p { max-width: 760px; margin: 6px auto; color: var(--reveal-ink-sub); line-height: 1.6; }
+.finale-cinema.has-epilogue .finale-actions { z-index: 6; }
+
+/* during the film the words on screen are the captions; the narration box stays hidden */
+body.is-finale .captions { display: none; }
+
+@media (max-width: 640px) {
+  .finale-chest .chest-hero { font-size: min(15px, 2.9vw, 1.75vh); }
+  .finale-locks { gap: 3px; }
+  .finale-actions { padding-bottom: 86px; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finale-camera, .finale-words h1, .finale-words blockquote span, .finale-actions > *, .finale-epilogue, .finale-epilogue li { animation: none; transition: none; }
+  .finale-chest .chest.is-open .c3-lid { transition: none; }
+}
+
+/* the preview of lock 12 alone: the lines sit on a soft scrim, not in a dark box over the chest */
+.unlock-12 .unlock-lines { background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(7, 5, 4, .62), transparent 78%); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
