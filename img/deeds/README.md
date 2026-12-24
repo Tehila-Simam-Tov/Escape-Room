@@ -1,5 +1,8 @@
 # Room 7 — deed pictures
 
+Each deed already has a drawn illustration here (<key>.svg, made by `python scripts/make-deed-art.py`).
+A photo with the same name (.webp, .png or .jpg) replaces it automatically.
+
 Put one picture here for each deed, under the exact file name below (.webp, .png or .jpg).
 The room picks it up by itself. The deed's text is written over the bottom of the picture,
 so leave the lower third calm (no text in the picture itself). Landscape 4:3, at least 1600 px wide.
