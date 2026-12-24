@@ -30,14 +30,15 @@ function usePointerTilt(ref) {
 // A real desert photograph turned into a living, three-dimensional scene:
 // perspective tilt that follows the pointer, slow camera push, sun glare with
 // lens flares, drifting heat haze and wind-blown sand.
-export function DesertScene({ photo, tone = "day" }) {
+// frame: a closer crop of the photo ({ size: width as % of the screen, pos }); on a tall screen it still covers (the photos are 3:2).
+export function DesertScene({ photo, tone = "day", frame }) {
   const ref = useRef(null);
   usePointerTilt(ref);
   return (
     <div className={`desert-scene tone-${tone}`} ref={ref} aria-hidden="true">
       <div className="desert-sky" />
       <div className="desert-camera">
-        <div className="desert-photo" style={{ backgroundImage: `url("${photo}")` }} />
+        <div className="desert-photo" style={{ backgroundImage: `url("${photo}")`, ...(frame ? { backgroundSize: `max(${frame.size}, 150vh) auto`, backgroundPosition: frame.pos, backgroundRepeat: "no-repeat" } : null) }} />
       </div>
       <div className="desert-grade" />
       <div className="desert-sun"><i className="sun-core" /><i className="sun-ring" /><i className="flare f1" /><i className="flare f2" /><i className="flare f3" /></div>

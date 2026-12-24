@@ -54,15 +54,19 @@ const PROLOGUE = [
   {
     time: "השעה 15:42",
     title: "השביל שבין הצוקים",
-    photo: DESERT.wadi,
+    photo: DESERT.hills,
     tone: "day",
+    // The same hills as the first scene, closer: the camera walks into the gully between the slopes.
+    frame: { size: "160%", pos: "85% 90%" },
     text: "היא הלכה אחרי הצליל אל תוך ואדי צר. סלעים בצבע דבש התנשאו משני צדדיה, ויעל אחת עמדה על מדף סלע והביטה בה — כאילו מראה לה את הדרך. השביל טיפס במעלה הצוק — שביל שלא הופיע באף מפה.",
   },
   {
     time: "בלב הצוק",
     title: "המערה הנסתרת",
-    photo: DESERT.canyon,
-    tone: "golden",
+    photo: DESERT.plain,
+    tone: "day",
+    // The foot of the cliffs above the plain, where the cave is; the chest shot then pulls back to the whole plain.
+    frame: { size: "210%", pos: "62% 8%" },
     text: `מאחורי סלע גדול נגלה פתח של מערה. בפנים היה קריר ושקט, ומתוך סדק בקיר בקע אור ענברי. ${HEROINE} הזיזה חול ואבנים — ואצבעותיה נגעו במתכת חמה.`,
   },
   {
@@ -628,7 +632,7 @@ function Prologue({ onDone, onSkip, askAudio: ask = false, onAudio }) {
 
   return (
     <main className={`screen screen-prologue scene-${index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={next}>
-      <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} /></div>
+      <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} frame={scene.frame} /></div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
       <section className="prologue-scene" key={index} aria-live="polite">
