@@ -4,6 +4,7 @@ import { sound, narrate, stopNarration } from "./audio.js";
 import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
 import { ROOM_ART } from "./room-art.js";
+import briefingBook from "../img/rooms-art/room-02-activity.webp";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES, GATE_LINES, STORY_LINES, WAKE_LINE, CALL_LINE, CHEST_INTRO, BEFORE_OPEN_LINE } from "./rooms/narration-lines.js";
 import { Stage, IllusionStage, TrioStage } from "./rooms/Stage.jsx";
@@ -38,6 +39,10 @@ const ROOM_FALLBACK = (id) => MEDIA_MANIFEST.rooms[id]?.fallbackGradient || "#16
 const stationImage = MEDIA_MANIFEST.hub.src;
 // Narration texts the game master replaced (read once when the app loads).
 const NARRATION_OVERRIDES = loadOverrides().narration;
+
+// The picture behind a room's opening screens, when it differs from the room's own photo.
+const BRIEFING_IMAGES = { 10: briefingBook };
+const briefingImage = (lockId) => BRIEFING_IMAGES[lockId] || EVIDENCE_IMAGES[lockId - 1];
 
 function roomBackground(lockId) {
   return { "--room-scene": `url("${EVIDENCE_IMAGES[lockId - 1]}")`, ...roomPaletteStyle(lockId) };
@@ -1148,7 +1153,7 @@ function RoomScreen({ state, lock, onMap, onAnswer }) {
         title={lock.title}
         text={roomBriefingText(lock)}
         narration={roomOpening(lock)}
-        photo={EVIDENCE_IMAGES[lock.id - 1]}
+        photo={briefingImage(lock.id)}
         fallback={ROOM_FALLBACK(lock.id)}
         sfx={ROOM_SOUNDS[lock.id]}
         onDone={() => setBriefed(true)}
@@ -1339,7 +1344,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         kicker={`חדר ${String(lock.id).padStart(2, "0")} · פעילות חדשה`}
         title={question.sectionTitle || lock.title}
         text={SECTION_LINES[section]}
-        photo={EVIDENCE_IMAGES[lock.id - 1]}
+        photo={briefingImage(lock.id)}
         fallback={ROOM_FALLBACK(lock.id)}
         onDone={() => setBriefedAt(questionIndex)}
       />
@@ -1876,7 +1881,7 @@ function App() {
       const [photo, tone] = ROOM_SCENES[activeLock.id];
       const art = ROOM_ART[activeLock.id];
       if (state.screen === "reveal") return { variant: "reveal", photo: art?.exit || photo, tone: "golden", particles: "gold" };
-      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], photos: art?.slides, tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
+      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], photos: art?.slides?.map((src) => src || EVIDENCE_IMAGES[activeLock.id - 1]), tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };

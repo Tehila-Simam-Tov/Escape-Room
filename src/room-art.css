@@ -4,8 +4,12 @@
 .desert-slide:nth-child(2) { animation-name: slide-drift-b; }
 .desert-slide:nth-child(3) { animation-delay: -9s; }
 .desert-slide:nth-child(4) { animation-name: slide-drift-b; animation-delay: -15s; }
-@keyframes slide-drift { from { transform: scale(1.04) translate3d(0, 0, 0); } to { transform: scale(1.12) translate3d(-1.6%, -1%, 0); } }
-@keyframes slide-drift-b { from { transform: scale(1.12) translate3d(1.4%, .6%, 0); } to { transform: scale(1.04) translate3d(0, 0, 0); } }
-/* The pictures are small: only a faint softening, enough to hide pixels while the details stay clear. */
-.atmosphere.has-slides .desert-slide { filter: blur(.5px) brightness(1.1) saturate(1.08) contrast(1); }
+@keyframes slide-drift { from { transform: scale(1.01) translate3d(0, 0, 0); } to { transform: scale(1.05) translate3d(-1%, -.6%, 0); } }
+@keyframes slide-drift-b { from { transform: scale(1.05) translate3d(.9%, .4%, 0); } to { transform: scale(1.01) translate3d(0, 0, 0); } }
+/* The pictures are sharpened in the files themselves: no extra blur here, only the light grading. */
+.atmosphere.has-slides .desert-slide { filter: brightness(1.04) saturate(1.12) contrast(1.12); }
+/* Behind the pictures the light veil is thinner, so what is in them can be made out (still soft, still warm). */
+.atmosphere.has-slides .desert-grade { opacity: .4; }
+.atmosphere.has-slides .desert-sun { opacity: .3; }
+.atmosphere.has-slides .desert-camera { inset: -3%; }
 @media (prefers-reduced-motion: reduce) { .desert-slide { animation: none; transition: none; } }
