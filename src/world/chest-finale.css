@@ -151,3 +151,50 @@ body.is-finale .captions { display: none; }
 
 /* the preview of lock 12 alone: the lines sit on a soft scrim, not in a dark box over the chest */
 .unlock-12 .unlock-lines { background: radial-gradient(ellipse 60% 60% at 50% 50%, rgba(7, 5, 4, .62), transparent 78%); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 0; }
+
+/* =====================================================================
+   The 3D finale: the WebGL scene fills the screen; the strip, the words and the actions sit over it.
+   ===================================================================== */
+main.screen.finale-3d {
+  --cinema-abyss: #060403;
+  --cinema-dune-shadow: #1A110B;
+  --cinema-sand-mid: #8C6239;
+  --cinema-sand-lit: #D9A760;
+  --cinema-bronze: #5B3E22;
+  --cinema-gold: #E8B852;
+  --cinema-gold-flare: #FFF0B8;
+  --cinema-heart-amber: #FF9F2E;
+  --cinema-heart-warm: #E06A3B;
+  --cinema-dawn: #FFF6DF;
+  --cinema-ink: #FDF4DF;
+  --open: 0;
+  background: var(--cinema-abyss);
+}
+.finale-3d::after { display: none; }
+.finale-cinema > .finale-gl { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; }
+.finale-cinema > .finale-vignette {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse calc(60% + var(--open) * 40%) calc(55% + var(--open) * 40%) at 50% 45%, transparent 50%, rgba(6, 4, 3, calc(.95 - var(--open) * .35)));
+}
+.finale-3d .finale-spacer { grid-row: 2; }
+.finale-3d .finale-loading {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; margin: 0;
+  color: var(--cinema-sand-lit); font: 600 clamp(15px, 1.6vw, 20px)/1.4 var(--font-display, serif); letter-spacing: .06em;
+  animation: finale-rise 1.4s ease both;
+}
+/* the words over the 3D scene: a soft scrim from below, the type sharp and bright */
+.finale-3d .finale-words::before { inset: -40% -30% -60%; background: radial-gradient(ellipse 60% 55% at 50% 70%, rgba(6, 4, 3, .78), transparent 75%); }
+.finale-3d .finale-words h1 { color: var(--cinema-gold-flare); text-shadow: 0 0 22px rgba(232, 184, 82, .5), 0 2px 0 rgba(6, 4, 3, .8); }
+.finale-3d .finale-words blockquote { color: var(--cinema-ink); }
+.finale-3d .finale-actions { padding-bottom: clamp(16px, 3vh, 30px); }
+.finale-3d .finale-actions::before { content: ""; position: absolute; inset: -40% -20% 0; z-index: -1; pointer-events: none; background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(6, 4, 3, .6), transparent 75%); }
+
+/* the strip of the twelve: more air, a thin bronze frame round every cell */
+.finale-3d .finale-locks { gap: clamp(6px, 1.1vw, 16px); padding: 8px 14px; border-radius: 14px; background: radial-gradient(ellipse at 50% 50%, rgba(6, 4, 3, .55), transparent 80%); }
+.finale-3d .finale-locks li { width: clamp(24px, 3.6vw, 48px); }
+.finale-3d .finale-locks b { border-radius: 8px; border: 1px solid rgba(140, 98, 57, .9); box-shadow: inset 0 0 0 1px rgba(26, 17, 11, .9), inset 0 1px 0 rgba(255, 220, 160, .15), 0 2px 8px rgba(0, 0, 0, .6); background: linear-gradient(180deg, #3d2a17, #241709); color: var(--cinema-gold-flare); }
+.finale-3d .finale-locks li.is-lit b { border-color: var(--cinema-gold); color: #3a210c; background: linear-gradient(180deg, var(--cinema-gold-flare), var(--cinema-gold) 55%, #a8772f); box-shadow: inset 0 1px 0 rgba(255, 250, 230, .7), 0 0 16px rgba(232, 184, 82, .5); }
+@media (max-width: 640px) {
+  .finale-3d .finale-locks { gap: 3px; padding: 6px; }
+  .finale-3d .finale-actions { padding-bottom: 86px; }
+}
