@@ -198,3 +198,16 @@ main.screen.finale-3d {
   .finale-3d .finale-locks { gap: 3px; padding: 6px; }
   .finale-3d .finale-actions { padding-bottom: 86px; }
 }
+
+/* the words wait hidden in their place, then rise; they sit low, with clean air above the buttons */
+.finale-3d .finale-words { min-height: 0; padding-top: 0; margin-bottom: clamp(6px, 1.4vh, 16px); }
+.finale-3d .finale-words h1, .finale-3d .finale-words blockquote span { opacity: 0; animation: none; }
+.finale-3d .finale-words.is-shown h1 { animation: finale-rise 2.4s cubic-bezier(.2, .7, .2, 1) both; }
+.finale-3d .finale-words.is-shown blockquote span { animation: finale-rise 2.6s cubic-bezier(.2, .7, .2, 1) both; }
+.finale-3d .finale-words.is-shown blockquote span:nth-child(1) { animation-delay: 1.1s; }
+.finale-3d .finale-words.is-shown blockquote span:nth-child(2) { animation-delay: 2.2s; }
+.finale-3d .finale-words h1 { font-size: clamp(24px, 3.6vw, 50px); }
+.finale-3d .finale-words blockquote { font-size: clamp(15px, 1.8vw, 24px); }
+@media (prefers-reduced-motion: reduce) {
+  .finale-3d .finale-words.is-shown h1, .finale-3d .finale-words.is-shown blockquote span { animation: none; opacity: 1; }
+}

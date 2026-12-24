@@ -31,7 +31,7 @@ Object.values(SECTION_LINES).forEach((line) => lines.push(line));
 const roomDir = path.join(root, "src/rooms");
 const worldDir = path.join(root, "src/world");
 const jsxIn = (dir) => readdirSync(dir).filter((f) => f.endsWith(".jsx")).map((f) => readFileSync(path.join(dir, f), "utf8"));
-const sources = [source, ...jsxIn(roomDir), ...jsxIn(worldDir)].join("\n");
+const sources = [source, ...jsxIn(roomDir), ...jsxIn(worldDir), ...jsxIn(path.join(worldDir, "finale-photo"))].join("\n");
 for (const match of sources.matchAll(/narrate\(\s*[`"]([^`"]*)[`"]\s*\)/g)) {
   const text = match[1];
   const placeholders = text.match(/\$\{[^}]+\}/g) || [];

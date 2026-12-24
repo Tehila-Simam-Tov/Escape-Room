@@ -13,9 +13,8 @@ import { ThemedStage, THEMED_ROOMS } from "./rooms/ThemedStage.jsx";
 import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
-import { ChestFinale3D } from "./world/ChestFinale3D.jsx";
+import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
-import { preloadFinale } from "./world/finale3d/scene.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import "./styles.css";
 import "./upgrade.css";
@@ -1503,8 +1502,6 @@ function PasswordScreen({ state, onBack, onOpenChest }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const letters = LOCKS.map((lock) => state.completed[lock.id] || lock.letter);
-  // the 3D chest of the finale starts loading while the code is being arranged
-  useEffect(() => { preloadFinale().catch(() => {}); }, []);
 
   const submit = (event) => {
     event.preventDefault();
@@ -1810,7 +1807,7 @@ function App() {
   );
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
-  if (state.screen === "treasure") return withStorageNotice(<ChestFinale3D locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
+  if (state.screen === "treasure") return withStorageNotice(<ChestFinalePhoto locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
 }
 

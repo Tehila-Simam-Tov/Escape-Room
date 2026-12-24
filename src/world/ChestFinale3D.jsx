@@ -63,7 +63,19 @@ function Finale3DStage({ assets, locks, completed, heroine, onMap, onFail }) {
     let shownPhase = -1;
     let shownLit = -1;
     const root = rootRef.current;
-    const onResize = () => scene.resize();
+    // the chest stays between the strip of letters and the words: the band is measured from the page itself
+    const measure = () => {
+      const h = window.innerHeight || 1;
+      const strip = root.querySelector(".finale-locks")?.getBoundingClientRect();
+      const words = root.querySelector(".finale-words h1")?.getBoundingClientRect();
+      const actions = root.querySelector(".finale-actions")?.getBoundingClientRect();
+      const top = (strip ? strip.bottom : h * 0.14) / h + 0.035;
+      const early = (actions ? actions.top : h * 0.86) / h - 0.03;
+      const late = (words ? words.top : h * 0.66) / h - 0.025;
+      scene.setBand([top, early], [top, late]);
+    };
+    measure();
+    const onResize = () => { scene.resize(); measure(); };
     window.addEventListener("resize", onResize);
     // ?finaleAt=7000 in the address holds the film at one moment (for checking a frame)
     const hold = Number(new URLSearchParams(window.location.search).get("finaleAt"));
@@ -102,16 +114,13 @@ function Finale3DStage({ assets, locks, completed, heroine, onMap, onFail }) {
 
       <div className="finale-spacer" />
 
-      <section className="finale-words" aria-live="polite">
-        {phase >= 3 && (
-          <>
-            <h1>לב טוב פותח הכל</h1>
-            <blockquote>
-              <span>״בני, מה אני מבקש מכם —</span>
-              <span>שתהיו אוהבים זה את זה ומכבדים זה את זה.״</span>
-            </blockquote>
-          </>
-        )}
+      {/* the words are laid out from the start (hidden), so the camera knows where they will stand */}
+      <section className={`finale-words ${phase >= 3 ? "is-shown" : ""}`} aria-live="polite" aria-hidden={phase < 3}>
+        <h1>לב טוב פותח הכל</h1>
+        <blockquote>
+          <span>״בני, מה אני מבקש מכם —</span>
+          <span>שתהיו אוהבים זה את זה ומכבדים זה את זה.״</span>
+        </blockquote>
       </section>
 
       <div className="finale-actions">
