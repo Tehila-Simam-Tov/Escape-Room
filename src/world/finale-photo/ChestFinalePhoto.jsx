@@ -9,12 +9,13 @@ import "./finale-photo.css";
 // The finale is one photograph of a desert at sunset and the old iron-bound chest half sunk in its sand.
 // First the open land and the sun, then the chest; the camera moves in slowly; the twelve locks open one by one
 // with the sound of an old mechanism; a deep click, a moment of silence; the heavy lid rises slowly and stands open;
-// inside, no gold and no coins: one old parchment, tied with a ribbon. The camera pulls back and the words come.
+// inside, no gold and no coins: one old parchment, tied with a ribbon. It rises and unrolls before us,
+// and the words are written on it by hand, line after line.
 // No glowing particles and no magic light: only the light of the sunset.
 //
 // beats: 0 the sun · 1 the whole land, the chest · 2 moving in, the locks open (12 × 650ms) · 3 silence ·
-//        4 the lid rises · 5 close on the parchment · 6 pulling back, the words · 7 the still loop
-const BEATS = [0, 2600, 5600, 14600, 16000, 22000, 26500, 31000];
+//        4 the lid rises · 5 close on the parchment · 6 it rises, unrolls, and the words are written on it · 7 the still loop
+const BEATS = [0, 2600, 5600, 14600, 16000, 22000, 25500, 37000];
 const LOCK_START = 6200;
 const LOCK_STEP = 650;
 
@@ -51,7 +52,7 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
     at(BEATS[3], () => { setBeat(3); sound.hush?.(1.2); });
     at(BEATS[4], () => { setBeat(4); sound.play("chest"); });
     at(BEATS[5], () => { setBeat(5); narrate("בתוך התיבה לא חיכו זהב ולא מטבעות. חיכה שם קלף אחד. בני, מה אני מבקש מכם? שתהיו אוהבים זה את זה, ומכבדים זה את זה. כי זהו האוצר שפותח את כל המנעולים."); });
-    at(BEATS[6], () => { setBeat(6); sound.play("swell"); });
+    at(BEATS[6], () => { setBeat(6); sound.play("parchment"); });
     at(BEATS[7], () => setBeat(7));
     return () => { alive = false; timers.forEach(window.clearTimeout); };
   }, [run]);
@@ -87,16 +88,20 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
         ))}
       </ol>
 
-      <section className={`finale-words ${beat >= 6 ? "is-shown" : ""}`} aria-live="polite" aria-hidden={beat < 6}>
+      {/* the parchment from the chest, unrolled in front of us; the words are written on it by hand */}
+      <section className={`fp-letter ${beat >= 6 ? "is-open" : ""}`} aria-live="polite" aria-hidden={beat < 6}>
         {beat >= 6 && (
-          <>
-            <h1>האוצר האמיתי</h1>
-            <blockquote>
-              <span>״בני, מה אני מבקש מכם?</span>
-              <span>שתהיו אוהבים זה את זה ומכבדים זה את זה.״</span>
-            </blockquote>
-            <p className="fp-coda">כי זהו האוצר שפותח את כל המנעולים.</p>
-          </>
+          <div className="fp-sheet">
+            <div className="fp-writing">
+              <h1 className="fp-line fp-line-1">האוצר האמיתי</h1>
+              <svg className="fp-flourish" viewBox="0 0 300 24" aria-hidden="true"><path d="M4 14 C 50 2, 80 22, 130 12 S 210 4, 250 14 S 290 16, 296 10" /></svg>
+              <p className="fp-line fp-line-2">״בני, מה אני מבקש מכם?</p>
+              <p className="fp-line fp-line-3">שתהיו אוהבים זה את זה ומכבדים זה את זה.״</p>
+              <p className="fp-line fp-line-4">כי זהו האוצר שפותח את כל המנעולים.</p>
+            </div>
+            <span className="fp-roll fp-roll-top" aria-hidden="true" />
+            <span className="fp-roll fp-roll-bottom" aria-hidden="true" />
+          </div>
         )}
       </section>
 

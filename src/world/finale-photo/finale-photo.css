@@ -39,7 +39,12 @@ main.screen.finale-cinema.finale-photo {
 .fp-beat-3 .fp-frame { transform: scale(1.36) translate(13.1%, -4.3%); transition-duration: 1.6s; }
 .fp-beat-4 .fp-frame { transform: scale(1.45) translate(13.1%, 1.45%); transition-duration: 6s; }
 .fp-beat-5 .fp-frame { transform: scale(1.9) translate(13%, -.74%); transition-duration: 4.6s; }
-.fp-beat-6 .fp-frame, .fp-beat-7 .fp-frame { transform: scale(1) translate(0, 0); transition-duration: 5.5s; }
+.fp-beat-6 .fp-frame, .fp-beat-7 .fp-frame { transform: scale(1.12) translate(5%, -2%); transition-duration: 6s; }
+.finale-photo > .fp-world { transition: filter 3s ease; }
+.fp-beat-6 > .fp-world, .fp-beat-7 > .fp-world { filter: blur(2.5px) brightness(.78) saturate(.95); }
+/* the parchment in the chest is the one that rises */
+.fp-scroll { transition: opacity .8s ease; }
+.fp-beat-6 .fp-scroll, .fp-beat-7 .fp-scroll { opacity: 0; }
 .fp-frame > * { position: absolute; }
 .fp-plate { inset: 0; width: 100%; height: 100%; animation: photo-in 2.4s ease-out both; }
 
@@ -119,16 +124,58 @@ main.screen.finale-cinema.finale-photo {
 .finale-photo .finale-locks small { color: var(--ink-parchment); opacity: .7; text-shadow: 0 1px 4px rgba(35, 21, 10, .9); }
 .finale-photo .finale-locks li.is-lit small { opacity: 1; }
 
-/* the words and the actions stand on the open sand at the right, clear of the chest */
-.finale-photo .finale-words, .finale-photo .finale-actions { z-index: 5; justify-self: start; margin-inline-start: clamp(16px, 4vw, 80px); width: min(560px, 38vw); }
-.finale-photo .finale-words { padding: 0; }
-.finale-photo .finale-words::before { inset: -40% -18% -50%; background: radial-gradient(ellipse 60% 58% at 50% 58%, rgba(35, 21, 10, .62), transparent 76%); }
-.finale-photo .finale-words h1 { font-size: clamp(28px, 3.9vw, 64px); color: var(--ink-parchment); text-shadow: 0 2px 14px rgba(35, 21, 10, .85), 0 0 30px rgba(201, 151, 59, .35); }
-.finale-photo .finale-words blockquote { font-size: clamp(15px, 1.55vw, 26px); color: var(--ink-parchment); }
-.finale-photo .finale-words blockquote span { text-shadow: 0 1px 10px rgba(35, 21, 10, .95); }
-.finale-photo .finale-words .fp-coda { margin: .2em 0 0; font: 500 clamp(14px, 1.3vw, 21px)/1.5 var(--font-display, serif); color: #F3DFB8; text-shadow: 0 1px 10px rgba(35, 21, 10, .95); animation: finale-rise 2.6s cubic-bezier(.2, .7, .2, 1) 3.3s both; }
-.finale-photo .finale-actions { justify-content: center; flex-wrap: nowrap; padding-inline: 0; }
+/* the actions, in one row at the bottom */
+.finale-photo .finale-actions { z-index: 6; justify-content: center; flex-wrap: nowrap; }
 
+/* ---- the parchment, unrolled before us, written by hand ---- */
+@font-face { font-family: "Gveret Levin"; src: url("../../assets/fonts/GveretLevin.ttf") format("truetype"); font-display: block; }
+.finale-photo > .fp-letter {
+  position: absolute; z-index: 4; left: 50%; top: 15vh; translate: -50% 0;
+  width: min(64vw, calc((85vh - 120px) * 1.6), 920px); aspect-ratio: 1440 / 900;
+  pointer-events: none;
+  filter: drop-shadow(0 18px 26px rgba(35, 21, 10, .55));
+}
+.fp-sheet {
+  position: absolute; inset: 0; container-type: inline-size;
+  background: url("../../assets/finale/golden/parchment-wide.webp") center / 100% 100% no-repeat;
+  /* it rises out of the chest as a roll... */
+  animation: fp-sheet-rise 1.8s cubic-bezier(.25, .7, .2, 1) both, fp-unroll 2.2s cubic-bezier(.45, 0, .2, 1) 1.6s both;
+}
+/* ...and unrolls both ways: the two rolls run to the edges and settle there as curled ends */
+.fp-roll {
+  position: absolute; left: -1%; right: -1%; height: 5.5%; border-radius: 40% / 50%;
+  background: linear-gradient(180deg, #8a6436, #e9d2a0 30%, #f6e6c2 48%, #c9a46a 72%, #6e4c26);
+  box-shadow: 0 4px 8px rgba(35, 21, 10, .4);
+}
+.fp-roll-top { top: 47.25%; animation: fp-roll-top 2.2s cubic-bezier(.45, 0, .2, 1) 1.6s both, fp-roll-rest 1.4s ease 3.6s both; }
+.fp-roll-bottom { bottom: 47.25%; animation: fp-roll-bottom 2.2s cubic-bezier(.45, 0, .2, 1) 1.6s both, fp-roll-rest 1.4s ease 3.6s both; }
+.fp-writing {
+  position: absolute; inset: 13% 11% 12%; display: grid; align-content: center; justify-items: center; gap: 1.2cqw; text-align: center;
+  font-family: "Gveret Levin", "David Libre", serif; color: #3a220e;
+  mix-blend-mode: multiply;
+}
+.finale-photo .fp-writing .fp-line {
+  margin: 0; font-family: "Gveret Levin", "David Libre", serif; font-weight: 400; line-height: 1.25; letter-spacing: 0;
+  text-shadow: 0 0 .4px rgba(58, 34, 14, .5); filter: none; background: none; -webkit-text-fill-color: currentColor;
+  clip-path: inset(0 0 0 100%);
+}
+.fp-writing h1.fp-line { font-size: 8.4cqw; color: #4a1f0c; letter-spacing: .01em; }
+.fp-writing p.fp-line { font-size: 4.3cqw; }
+.fp-line-4 { margin-top: 1.4cqw !important; font-size: 3.7cqw !important; color: #5a3a1c; }
+/* each line is written from right to left, as a hand writes */
+.fp-line-1 { animation: fp-write 1.5s cubic-bezier(.4, .1, .5, 1) 3.9s forwards; }
+.fp-line-2 { animation: fp-write 1.5s cubic-bezier(.4, .1, .5, 1) 6.2s forwards; }
+.fp-line-3 { animation: fp-write 2.4s cubic-bezier(.4, .1, .5, 1) 7.9s forwards; }
+.fp-line-4 { animation: fp-write 2s cubic-bezier(.4, .1, .5, 1) 10.6s forwards; }
+.fp-flourish { width: 34cqw; height: auto; margin: -1cqw 0 .6cqw; overflow: visible; }
+.fp-flourish path { fill: none; stroke: #5a2a10; stroke-width: 1.6; stroke-linecap: round; stroke-dasharray: 340; stroke-dashoffset: 340; opacity: .8; animation: fp-draw 1.4s ease-out 5.3s forwards; }
+@keyframes fp-sheet-rise { from { transform: translateY(42vh) scale(.42); opacity: 0; } 30% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes fp-unroll { from { clip-path: inset(46% -2% 46% -2%); } to { clip-path: inset(-4% -2% -4% -2%); } }
+@keyframes fp-roll-top { from { top: 47.25%; } to { top: -2.5%; } }
+@keyframes fp-roll-bottom { from { bottom: 47.25%; } to { bottom: -2.5%; } }
+@keyframes fp-roll-rest { to { opacity: 0; } }
+@keyframes fp-write { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 -2%); } }
+@keyframes fp-draw { to { stroke-dashoffset: 0; } }
 @keyframes fp-drift { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; } 80% { opacity: .7; } 100% { opacity: 0; transform: translateX(-560%); } }
 @keyframes fp-lit { 0% { filter: brightness(1.5); } 100% { filter: none; } }
 @keyframes fp-grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } 100% { transform: translate(0, 0); } }
@@ -141,11 +188,21 @@ main.screen.finale-cinema.finale-photo {
   .fp-beat-4 .fp-frame { transform: scale(1.2); }
   .fp-beat-5 .fp-frame { transform: scale(1.45); }
   .finale-photo > .fp-world::after { content: ""; position: absolute; left: 0; right: 0; top: 50dvh; bottom: 0; background: linear-gradient(180deg, rgba(168, 120, 70, 0), var(--desert-sand-mid) 24%, var(--desert-dune-shadow)); }
-  .finale-photo .finale-words, .finale-photo .finale-actions { justify-self: center; margin-inline-start: 0; width: min(560px, 94vw); }
   .finale-photo .finale-locks { gap: 3px; }
   .finale-photo .finale-actions { flex-wrap: wrap; }
+  .finale-photo > .fp-letter { top: 11vh; width: min(90vw, calc((100dvh - 11vh - 290px) * 900 / 1240)); aspect-ratio: 900 / 1240; }
+  .fp-sheet { background-image: url("../../assets/finale/golden/parchment-tall.webp"); }
+  .fp-roll { height: 4%; }
+  .fp-roll-top { top: 48%; } .fp-roll-bottom { bottom: 48%; }
+  .fp-writing { inset: 10% 9% 10%; gap: 2.4cqw; }
+  .fp-writing h1.fp-line { font-size: 13cqw; }
+  .fp-writing p.fp-line { font-size: 7.6cqw; }
+  .fp-line-4 { font-size: 6.6cqw !important; }
+  .fp-flourish { width: 56cqw; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fp-world *, .finale-photo .finale-locks li b { transition: none !important; animation: none !important; }
   .fp-drift, .fp-grain { display: none; }
+  .fp-sheet, .fp-line, .fp-flourish path { animation: none !important; clip-path: none !important; stroke-dashoffset: 0 !important; }
+  .fp-roll { display: none; }
 }
