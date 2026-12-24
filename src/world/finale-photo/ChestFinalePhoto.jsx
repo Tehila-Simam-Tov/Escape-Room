@@ -4,6 +4,10 @@ import plateOpen from "../../assets/finale/golden/plate-open.webp";
 import lidImg from "../../assets/finale/golden/lid.webp";
 import lidInner from "../../assets/finale/golden/lid-inner.webp";
 import scrollImg from "../../assets/finale/golden/scroll.webp";
+import shotSun from "../../assets/finale/golden/shot-sun.webp";
+import shotRow from "../../assets/finale/golden/shot-row.webp";
+import shotLocks from "../../assets/finale/golden/shot-locks.webp";
+import shotDusk from "../../assets/finale/golden/shot-dusk.webp";
 import "./finale-photo.css";
 import { FINALE_LINES, END_TITLE, END_LINE } from "../../rooms/narration-lines.js";
 
@@ -14,11 +18,22 @@ import { FINALE_LINES, END_TITLE, END_LINE } from "../../rooms/narration-lines.j
 // and the words are written on it by hand, line after line.
 // No glowing particles and no magic light: only the light of the sunset.
 //
-// beats: 0 the sun · 1 the whole land, the chest · 2 moving in, the locks open (12 × 650ms) · 3 silence ·
+// Before it, three photographs of the same chest in the same sunset (the reel): the land and the sun with the chest
+// in the sand; the camera travels along its row of locks; close on its twelve locks, which open one by one.
+// Then the reel dissolves into the plate, where the lid rises. At the end, a fourth photograph behind the epilogue.
+//
+// beats: 0 the sun and the chest · 1 along the locks · 2 close, the locks open (12 × 650ms) · 3 the dissolve, silence ·
 //        4 the lid rises · 5 close on the parchment · 6 it rises, unrolls, and the words are written on it · 7 the still loop
-const BEATS = [0, 2600, 5600, 14600, 16000, 22000, 25500, 37000];
-const LOCK_START = 6200;
+// (the camera moves of the reel in finale-photo.css are timed to these beats)
+const BEATS = [0, 4800, 9800, 18600, 20800, 26800, 30300, 41800];
+const LOCK_START = 10600;
 const LOCK_STEP = 650;
+// the twelve padlocks in the close photograph (% of its width and height); 01 is the top one on the right,
+// then the one under it, column by column to the left
+const PADLOCKS = [
+  [73.2, 50.0], [73.2, 70.2], [61.8, 50.9], [62.6, 70.6], [53.3, 52.6], [53.3, 70.2],
+  [37.0, 54.4], [39.3, 71.1], [27.4, 55.3], [30.2, 71.9], [19.5, 56.6], [21.4, 71.5],
+];
 
 export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
   const [beat, setBeat] = useState(0);
@@ -95,6 +110,23 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
           <img className="fp-lid" src={lidImg} alt="" />
           <div className="fp-drift">{Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
         </div>
+        {/* the reel: three photographs of the chest before the plate */}
+        <div className="fp-reel">
+          <div className="fp-shot fp-shot-sun"><div className="fp-shot-frame"><img src={shotSun} alt="" /><span className="fp-sunbloom" /></div></div>
+          <div className="fp-shot fp-shot-row"><div className="fp-shot-frame"><img src={shotRow} alt="" /><span className="fp-sheen" /></div></div>
+          <div className="fp-shot fp-shot-locks">
+            <div className="fp-shot-frame">
+              <img src={shotLocks} alt="" />
+              {PADLOCKS.map(([x, y], i) => (
+                <span key={i} className={`fp-padlock ${i < lit ? "is-open" : ""}`} style={{ left: `${x}%`, top: `${y}%` }} />
+              ))}
+              <span className={`fp-sheen ${lit >= 12 ? "is-on" : ""}`} />
+            </div>
+          </div>
+          <span className="fp-veil" />
+        </div>
+        {/* the last photograph, behind the epilogue */}
+        <div className="fp-shot fp-shot-dusk"><div className="fp-shot-frame"><img src={shotDusk} alt="" /></div></div>
         <div className="fp-grade" />
         <div className="fp-grain" />
       </div>

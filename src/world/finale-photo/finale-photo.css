@@ -30,13 +30,11 @@ main.screen.finale-cinema.finale-photo {
   width: max(100vw, calc(100dvh * 1065 / 597)); aspect-ratio: 1065 / 597;
   translate: -50% -50%;
   transform-origin: 50% 50%;
-  transform: scale(1.15) translate(-6.5%, 6.1%);
+  /* under the reel the plate waits close on the chest; the reel dissolves into it and the camera settles */
+  transform: scale(1.44) translate(13.1%, -4.3%);
   transition: transform 3s cubic-bezier(.45, 0, .25, 1);
 }
-/* the camera: the sun first, then the whole land and the chest in it, then in, slowly, to the chest and the parchment */
-.fp-beat-1 .fp-frame { transform: scale(1) translate(0, 0); transition-duration: 3.2s; }
-.fp-beat-2 .fp-frame { transform: scale(1.3) translate(11.5%, -6.15%); transition-duration: 9s; }
-.fp-beat-3 .fp-frame { transform: scale(1.36) translate(13.1%, -4.3%); transition-duration: 1.6s; }
+.fp-beat-3 .fp-frame { transform: scale(1.36) translate(13.1%, -4.3%); transition-duration: 2.6s; }
 .fp-beat-4 .fp-frame { transform: scale(1.45) translate(13.1%, 1.45%); transition-duration: 6s; }
 .fp-beat-5 .fp-frame { transform: scale(1.9) translate(13%, -.74%); transition-duration: 4.6s; }
 .fp-beat-6 .fp-frame, .fp-beat-7 .fp-frame { transform: scale(1.12) translate(5%, -2%); transition-duration: 6s; }
@@ -92,6 +90,69 @@ main.screen.finale-cinema.finale-photo {
   background: radial-gradient(ellipse, rgba(232, 190, 140, .22), transparent 70%); filter: blur(12px); opacity: 0;
   animation: fp-drift calc(12s + (var(--i) % 4) * 3s) calc(var(--i) * -1.9s) linear infinite;
 }
+
+/* ---- the reel: three photographs of the same chest in the same sunset, before the plate ----
+   each shot cross-dissolves into the next: the new one fades in on top, the old one leaves after it.
+   Their camera moves are timed to BEATS in ChestFinalePhoto.jsx: 0 · 4.8s · 9.8s · 18.6s */
+.fp-reel { position: absolute; inset: 0; opacity: 0; transition: opacity 2.6s ease; }
+.fp-beat-0 .fp-reel, .fp-beat-1 .fp-reel, .fp-beat-2 .fp-reel { opacity: 1; }
+.fp-shot { position: absolute; inset: 0; overflow: hidden; opacity: 0; transition: opacity 1.8s ease 1s; }
+.fp-beat-0 .fp-shot-sun, .fp-beat-1 .fp-shot-row, .fp-beat-2 .fp-shot-locks, .fp-beat-3 .fp-shot-locks { opacity: 1; transition-delay: 0s; }
+.fp-shot-frame {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: max(100vw, calc(100dvh * var(--ar))); aspect-ratio: var(--ar);
+  transform-origin: 50% 50%;
+}
+.fp-shot-frame > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fp-shot-sun { --ar: 2082 / 1172; }
+.fp-shot-row { --ar: 2104 / 1150; }
+.fp-shot-locks { --ar: 2100 / 1140; }
+.fp-shot-dusk { --ar: 2086 / 1156; }
+/* 1 · the sun first, then down to the chest half sunk in the sand */
+.fp-shot-sun .fp-shot-frame { animation: fp-cam-sun 7s cubic-bezier(.4, 0, .3, 1) both; }
+.fp-shot-sun img { animation: photo-in 2.6s ease-out both; }
+.fp-sunbloom {
+  position: absolute; left: 84%; top: 25%; width: 46%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 232, 170, .55), rgba(255, 176, 80, .22) 30%, transparent 66%);
+  mix-blend-mode: screen; animation: fp-bloom 6s ease-in-out infinite alternate;
+}
+/* 2 · along the row of locks, from right to left, as a hand would read it */
+.fp-shot-row .fp-shot-frame { animation: fp-cam-row 8s cubic-bezier(.45, 0, .35, 1) 4s both; }
+/* 3 · close on the twelve locks; the camera leans in slowly while they open */
+.fp-shot-locks .fp-shot-frame { animation: fp-cam-locks 12s cubic-bezier(.35, 0, .3, 1) 9s both; }
+/* each padlock, as it opens: warm light gathers in it and in its keyhole, and stays */
+.fp-padlock {
+  position: absolute; width: 8%; aspect-ratio: 4 / 5; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 220, 150, .72), rgba(255, 172, 72, .26) 48%, transparent 74%);
+  mix-blend-mode: screen; opacity: 0; transform: scale(.7);
+  transition: opacity 1.4s ease, transform 1.8s cubic-bezier(.2, .7, .3, 1);
+}
+.fp-padlock::after {
+  content: ""; position: absolute; left: 50%; top: 52%; width: 34%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 240, 200, .95), rgba(255, 200, 110, .45) 40%, transparent 70%);
+  opacity: 0;
+}
+.fp-padlock.is-open { opacity: 1; transform: scale(1); }
+.fp-padlock.is-open::after { animation: fp-keyhole 2.6s ease-out both; }
+/* a slow band of sunset light across the chest: once along the row, once when the last lock is open */
+.fp-sheen {
+  position: absolute; inset: 0; mix-blend-mode: screen; opacity: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 214, 150, .32) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+}
+.fp-shot-row .fp-sheen { animation: fp-sheen 4.4s ease-in-out 5.6s both; }
+.fp-sheen.is-on { animation: fp-sheen 3.6s ease-in-out .4s both; }
+/* between the reel and the plate, a warm haze of sand passes over the picture */
+.fp-veil {
+  position: absolute; inset: -10%; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 70% 60% at 50% 55%, rgba(246, 206, 146, .7), rgba(216, 169, 106, .35) 55%, transparent 85%);
+  filter: blur(20px);
+}
+.fp-beat-3 .fp-veil { animation: fp-veil 2.8s ease-in-out both; }
+
+/* ---- the last photograph: behind the epilogue, the chest at the end of the day ---- */
+.fp-world > .fp-shot-dusk { z-index: 1; transition: opacity 2.6s ease; }
+.has-epilogue .fp-world > .fp-shot-dusk { opacity: 1; }
+.fp-shot-dusk .fp-shot-frame { animation: fp-cam-dusk 32s ease-in-out infinite alternate; }
 
 .fp-grade {
   position: absolute; inset: 0;
@@ -177,14 +238,27 @@ main.screen.finale-cinema.finale-photo {
 @keyframes fp-write { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 -2%); } }
 @keyframes fp-draw { to { stroke-dashoffset: 0; } }
 @keyframes fp-drift { 0% { opacity: 0; transform: translateX(0); } 20% { opacity: 1; } 80% { opacity: .7; } 100% { opacity: 0; transform: translateX(-560%); } }
+@keyframes fp-cam-sun { from { transform: scale(1.24) translate(-8.6%, 8%); } to { transform: scale(1.06) translate(2.4%, -2.4%); } }
+@keyframes fp-cam-row { from { transform: scale(1.32) translate(-9%, -4%); } to { transform: scale(1.36) translate(7.5%, -4.5%); } }
+@keyframes fp-cam-locks { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.18) translate(1.6%, -4.6%); } }
+@keyframes fp-cam-dusk { from { transform: scale(1.04) translate(-1.2%, 0); } to { transform: scale(1.12) translate(1.6%, -1.6%); } }
+@keyframes fp-bloom { from { opacity: .55; transform: scale(.94); } to { opacity: .9; transform: scale(1.06); } }
+@keyframes fp-keyhole { 0% { opacity: 0; transform: scale(.4); } 45% { opacity: 1; transform: scale(1.1); } 100% { opacity: .6; transform: scale(1); } }
+@keyframes fp-sheen { 0% { opacity: 0; background-position: 100% 0; } 20% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; background-position: 0 0; } }
+@keyframes fp-veil { 0% { opacity: 0; } 45% { opacity: .55; } 100% { opacity: 0; } }
 @keyframes fp-lit { 0% { filter: brightness(1.5); } 100% { filter: none; } }
 @keyframes fp-grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -1%); } 100% { transform: translate(0, 0); } }
 
 /* a tall screen: the painting sits at the top, centred on the chest; the words below on the sand */
 @media (max-aspect-ratio: 1/1) {
   .fp-frame { top: 3dvh; left: 50%; width: auto; height: 64dvh; translate: -36.9% 0; transform-origin: 36.9% 56%; transform: scale(1.08); }
-  .fp-beat-1 .fp-frame, .fp-beat-6 .fp-frame, .fp-beat-7 .fp-frame { transform: scale(1); }
-  .fp-beat-2 .fp-frame, .fp-beat-3 .fp-frame { transform: scale(1.15); }
+  .fp-frame, .fp-beat-3 .fp-frame { transform: scale(1.15); }
+  .fp-beat-6 .fp-frame, .fp-beat-7 .fp-frame { transform: scale(1); }
+  /* the reel's photographs sit at the top as well, each centred on its chest */
+  .fp-shot-frame { top: 6dvh; height: 46dvh; width: auto; translate: calc(-1 * var(--cx, 50%)) 0; transform-origin: var(--cx, 50%) 55%; }
+  .fp-shot-sun { --cx: 45%; } .fp-shot-row { --cx: 52%; } .fp-shot-locks { --cx: 46%; }
+  .fp-shot-locks .fp-shot-frame { animation-name: fp-cam-locks-tall; }
+  .fp-world > .fp-shot-dusk .fp-shot-frame { top: 50%; height: 100dvh; translate: -50% -50%; }
   .fp-beat-4 .fp-frame { transform: scale(1.2); }
   .fp-beat-5 .fp-frame { transform: scale(1.45); }
   .finale-photo > .fp-world::after { content: ""; position: absolute; left: 0; right: 0; top: 50dvh; bottom: 0; background: linear-gradient(180deg, rgba(168, 120, 70, 0), var(--desert-sand-mid) 24%, var(--desert-dune-shadow)); }
@@ -200,6 +274,7 @@ main.screen.finale-cinema.finale-photo {
   .fp-line-4 { font-size: 6.6cqw !important; }
   .fp-flourish { width: 56cqw; }
 }
+@keyframes fp-cam-locks-tall { from { transform: scale(1); } to { transform: scale(1.06); } }
 @media (prefers-reduced-motion: reduce) {
   .fp-world *, .finale-photo .finale-locks li b { transition: none !important; animation: none !important; }
   .fp-drift, .fp-grain { display: none; }
