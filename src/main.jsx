@@ -14,6 +14,7 @@ import { Chest3D } from "./Chest3D.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
 import { ChestFinale3D } from "./world/ChestFinale3D.jsx";
+import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { preloadFinale } from "./world/finale3d/scene.js";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import "./styles.css";
@@ -24,6 +25,7 @@ import "./immersive.css";
 import "./design-system.css";
 import "./materials.css";
 import "./world/chest-finale.css";
+import "./world/key-reveal.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -1376,78 +1378,23 @@ const UNLOCK_MOMENTS = {
   12: { sfx: "swell", lines: ["הלב שעל התיבה מתחיל להאיר.", "כל 12 המנעולים מוארים.", "כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה."] },
 };
 
-// The lock opens inside the room: the room's mechanism, the letter plate, then it flies to its place on the board.
-function KeyReveal({ lock, completed, team, onMap, onNext }) {
-  const completedCount = Object.keys(completed).length;
+// The lock opens inside the room, in 3D: the key turns, the letter plate rises, and its light goes to its place on the board.
+function KeyReveal({ lock, completed, team, onMap, onNext, onFinal }) {
   const nextLock = LOCKS.find((item) => !completed[item.id]);
-  const moment = lock.id === 12 && completedCount < 12
-    ? { sfx: "swell", lines: ["הלב שעל התיבה מתחיל להאיר.", "מנעול 12 נפתח — לב טוב.", `${completedCount} מתוך 12 מנעולים פתוחים.`] }
-    : UNLOCK_MOMENTS[lock.id] || { sfx: "unlock", lines: [] };
-  const [line, setLine] = useState(0);
-  const [phase, setPhase] = useState(0);
-  const [flight, setFlight] = useState({ dx: 0, dy: 0 });
-  const plateRef = useRef(null);
-  const slotRef = useRef(null);
-
-  useEffect(() => {
-    let alive = true;
-    const timers = [];
-    const at = (ms, fn) => timers.push(window.setTimeout(() => alive && fn(), ms));
-    const quick = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    const step = quick ? 0 : 1500;
-    sound.play(moment.sfx);
-    moment.lines.forEach((_, i) => at(400 + i * step, () => setLine(i + 1)));
-    const t = 400 + moment.lines.length * step;
-    at(t, () => { setPhase(1); sound.play("unlock"); sound.play("lockChord"); });
-    at(t + (quick ? 50 : 1600), () => {
-      const k = plateRef.current?.getBoundingClientRect();
-      const g = slotRef.current?.getBoundingClientRect();
-      if (k && g) setFlight({ dx: g.left + g.width / 2 - (k.left + k.width / 2), dy: g.top + g.height / 2 - (k.top + k.height / 2) });
-      setPhase(2);
-      sound.play("keyFly");
-    });
-    at(t + (quick ? 100 : 2500), () => { setPhase(3); sound.play("click"); });
-    at(t + (quick ? 150 : 3300), () => setPhase(4));
-    return () => { alive = false; timers.forEach(window.clearTimeout); };
-  }, [lock.id]);
-
   return (
-    <main className={`screen screen-reveal unlock-room unlock-${lock.id} reveal-phase-${phase}`} dir="rtl" tabIndex="-1" style={{ ...gateStyle(lock.id), ...roomPaletteStyle(lock.id) }}>
-      <div className="unlock-photo" style={{ backgroundImage: backdrop(EVIDENCE_IMAGES[lock.id - 1], ROOM_FALLBACK(lock.id)) }} aria-hidden="true" />
-      <div className="unlock-shade" aria-hidden="true" />
-      <div className="reveal-strip" aria-label="לוח האותיות">
-        {LOCKS.map((item) => {
-          const isThis = item.id === lock.id;
-          const shown = completed[item.id] && (!isThis || phase >= 3);
-          return (
-            <span key={item.id} ref={isThis ? slotRef : undefined} className={`strip-slot ${shown ? "has-letter" : ""} ${isThis && phase >= 3 ? "just-opened" : ""}`}>
-              <b>{shown ? completed[item.id] : ""}</b>
-              <small>{String(item.id).padStart(2, "0")}</small>
-            </span>
-          );
-        })}
-      </div>
-
-      <div className="unlock-lines" aria-live="polite">
-        {moment.lines.slice(0, line).map((text, i) => <p key={i} className={i === moment.lines.length - 1 ? "is-last" : ""}>{text}</p>)}
-      </div>
-
-      {phase >= 1 && phase < 3 && (
-        <div className={`unlock-plate ${phase >= 2 ? "is-flying" : ""}`} ref={plateRef} style={{ "--dx": `${flight.dx}px`, "--dy": `${flight.dy}px` }} aria-hidden="true">
-          <span>{lock.letter}</span>
-        </div>
-      )}
-
-      {phase >= 4 && <div className="reveal-copyblock">
-        <p className="reveal-stamp">מנעול {String(lock.id).padStart(2, "0")} נפתח · {lock.virtue}{team ? ` · בידי ${team}` : ""}</p>
-        <p className="reveal-copy">{STORY[lock.id]?.reveal}</p>
-        <p className="reveal-count">{completedCount} מתוך 12 מפתחות נאספו</p>
-        <div className="reveal-actions">
-          <button className="primary-button" onClick={onMap}>חוזרות אל התיבה <span aria-hidden="true">←</span></button>
-          {nextLock && <button className="ghost-button" onClick={() => onNext(nextLock.id)}>ישר לחקירה הבאה: {nextLock.title}</button>}
-        </div>
-      </div>}
-    </main>
+    <KeyRevealStage
+      lock={lock}
+      locks={LOCKS}
+      completed={completed}
+      team={team}
+      story={STORY[lock.id]?.reveal}
+      photo={EVIDENCE_IMAGES[lock.id - 1]}
+      sfx={UNLOCK_MOMENTS[lock.id]?.sfx}
+      nextLock={nextLock}
+      onMap={onMap}
+      onNext={onNext}
+      onFinal={onFinal}
+    />
   );
 }
 
@@ -1861,7 +1808,7 @@ function App() {
       <RoomSkipButton activeLock={activeLock} onSkip={skipToNextRoom} onFinale={skipToFinale} />
     </RoomTeam.Provider>,
   );
-  if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} />);
+  if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
   if (state.screen === "treasure") return withStorageNotice(<ChestFinale3D locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} />);
