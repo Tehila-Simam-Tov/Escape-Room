@@ -1,0 +1,87 @@
+/* ===================================================================
+   Room 7 — one deed at a time as a photograph; the figure is chosen from the list
+   Slow, gentle motion only: a long drift on the photo, soft fades between deeds.
+   =================================================================== */
+.deed-gallery-layout { grid-template-columns: minmax(0, .85fr) minmax(0, 1.55fr); align-items: start; }
+
+.persons-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.persons-grid .match-card { min-height: 46px; padding: 8px 12px; }
+.persons-grid .person-card span { font-size: clamp(15px, 1.25vw, 18px); line-height: 1.25; }
+.persons-grid .match-card small { font-size: 10px; }
+
+.match-card.match-miss { border-color: rgba(190, 70, 50, .85) !important; box-shadow: 0 0 22px rgba(190, 70, 50, .45); transition: box-shadow .6s, border-color .6s; }
+.match-card.match-hit { border-color: var(--gold-2) !important; box-shadow: 0 0 30px rgba(240, 200, 110, .65); transition: box-shadow .8s; }
+
+.deed-stage { position: relative; }
+.deed-preload { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+.deed-photo-card {
+  position: relative; margin: 0; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 18px;
+  background: #120c08;
+  border: 3px solid transparent;
+  background-image: linear-gradient(#120c08, #120c08), linear-gradient(145deg, #f6dc9a, #a8742f 35%, #f1cf83 55%, #7a4f1d 80%, #e6bf70);
+  background-origin: border-box; background-clip: padding-box, border-box;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(255, 235, 190, .25);
+  animation: deed-in 1.3s cubic-bezier(.22, .7, .25, 1) both;
+}
+.deed-photo {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none;
+  transform-origin: 50% 45%;
+  filter: saturate(1.08) contrast(1.04);
+  animation: deed-drift 24s ease-in-out infinite alternate;
+}
+.deed-photo-shade {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 35%, transparent 55%, rgba(10, 6, 3, .55) 100%),
+    linear-gradient(180deg, rgba(10, 6, 3, .35) 0%, transparent 22%, transparent 48%, rgba(10, 6, 3, .78) 78%, rgba(10, 6, 3, .94) 100%);
+}
+.deed-file-no {
+  position: absolute; top: 14px; inset-inline-start: 16px; padding: 5px 14px; border-radius: 999px;
+  font-size: 13px; letter-spacing: .12em; color: #f8e6bd;
+  background: rgba(20, 12, 6, .55); border: 1px solid rgba(240, 210, 140, .45); backdrop-filter: blur(4px);
+}
+.deed-photo-card figcaption {
+  position: absolute; inset-inline: 0; bottom: 0; padding: clamp(16px, 2.6vw, 34px) clamp(18px, 3vw, 40px);
+  animation: deed-caption-in 1.6s .35s ease both;
+}
+.deed-photo-card figcaption p {
+  margin: 0; font-family: var(--font-display); font-weight: 700; text-align: center;
+  font-size: clamp(19px, 2.15vw, 32px); line-height: 1.45; color: #fff4dc;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, .85), 0 0 24px rgba(0, 0, 0, .6);
+}
+.deed-photo-card figcaption p::before, .deed-photo-card figcaption p::after { content: ""; display: block; height: 1px; margin: 0 auto; width: min(70%, 420px); background: linear-gradient(90deg, transparent, rgba(240, 205, 130, .8), transparent); }
+.deed-photo-card figcaption p::before { margin-bottom: 12px; }
+.deed-photo-card figcaption p::after { margin-top: 12px; }
+
+/* A correct name: a wax seal with the name settles on the photo, then the next deed fades in. */
+.deed-photo-card.is-solved { animation: deed-out 1s 1.3s ease-in both; }
+.deed-photo-card.is-solved .deed-photo { filter: saturate(1.15) contrast(1.05) brightness(1.06); transition: filter 1.2s; }
+.deed-seal {
+  position: absolute; top: 50%; left: 50%; width: clamp(130px, 15vw, 190px); aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 50%; text-align: center; padding: 18px;
+  background: radial-gradient(circle at 38% 32%, #c8433a, #8e1f1a 55%, #5c100c);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .6), inset 0 0 0 6px rgba(255, 255, 255, .06), inset 0 -8px 18px rgba(0, 0, 0, .45);
+  animation: deed-seal-in 1s cubic-bezier(.2, .8, .3, 1) both;
+}
+.deed-seal::before { content: ""; position: absolute; inset: 12px; border-radius: 50%; border: 2px dashed rgba(255, 220, 190, .45); }
+.deed-seal span { position: relative; font-family: var(--font-display); font-weight: 900; font-size: clamp(16px, 1.7vw, 24px); line-height: 1.2; color: #ffe8d6; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+
+.deed-all-done { display: grid; place-items: center; }
+.deed-all-done p { font-family: var(--font-display); font-size: clamp(22px, 2.6vw, 34px); color: var(--gold-3, #f1cf83); }
+
+@keyframes deed-in { from { opacity: 0; transform: scale(1.025); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes deed-out { to { opacity: 0; transform: scale(.985); filter: blur(2px); } }
+@keyframes deed-drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-1.5%, -1%); } }
+@keyframes deed-caption-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes deed-seal-in { from { opacity: 0; transform: translate(-50%, -50%) scale(1.25) rotate(-14deg); } to { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-8deg); } }
+
+@media (max-width: 760px) {
+  .deed-gallery-layout { grid-template-columns: minmax(0, 1fr); }
+  .deed-stage { order: -1; }
+  .deed-photo-card { aspect-ratio: 4 / 3.4; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .deed-photo, .deed-photo-card, .deed-photo-card figcaption, .deed-seal { animation-duration: .01s; }
+  .deed-photo { animation: none; }
+}
