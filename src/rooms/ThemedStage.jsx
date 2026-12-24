@@ -106,14 +106,64 @@ function NicheScene({ index, total, done }) {
   );
 }
 
-// Room 12 — the heart of the chest. Eleven slots already glow; every answer brings the heart emblem to light.
-function HeartSky({ total, done, solved }) {
-  const glow = done / Math.max(total, 1);
+// Room 12 — the heart of the chest. Every correct answer stretches one golden line along the heart,
+// from vertex to vertex; when all are drawn the heart fills with gold and a frame of golden lines opens around it.
+const heartPoint = (t, scale = 1) => {
+  const x = 16 * Math.sin(t) ** 3;
+  const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+  return [x * scale, -y * scale + 2.5 * scale];
+};
+const fmt = ([x, y]) => `${x.toFixed(2)} ${y.toFixed(2)}`;
+// a piece of the heart's curve between two parameters, sampled finely so the dip at the top stays sharp
+const heartArc = (from, to, scale = 1) => {
+  const steps = 14;
+  return Array.from({ length: steps + 1 }, (_, k) => fmt(heartPoint(from + ((to - from) * k) / steps, scale))).join(" L ");
+};
+// a full heart outline
+const heartOutline = (scale) => `M ${heartArc(0, 2 * Math.PI, scale)} Z`;
+
+function HeartSky({ total, done }) {
+  const n = Math.max(total, 1);
+  const full = done >= n;
+  // the vertices start at the tip of the heart and go round it; one half gets the extra line when the count is odd,
+  // so the tip and the dip at the top are always vertices
+  const a = Math.ceil(n / 2);
+  const b = Math.max(n - a, 1);
+  const ts = Array.from({ length: n + 1 }, (_, i) => (i <= a ? Math.PI + (Math.PI * i) / a : 2 * Math.PI + (Math.PI * (i - a)) / b));
+  const vertices = ts.slice(0, n).map((t) => heartPoint(t));
+  const outer = Array.from({ length: n * 2 }, (_, i) => {
+    const t = i % 2 ? (ts[(i - 1) / 2] + ts[(i + 1) / 2]) / 2 : ts[i / 2];
+    return heartPoint(t, 1.32);
+  });
   return (
-    <div className={`heartroom ${glow >= 1 ? "is-full" : ""}`} style={{ "--glow": glow }}>
-      <div className="heart-slots">{Array.from({ length: 11 }, (_, i) => <i key={i} />)}</div>
-      <div className="heart-plate"><span>♥</span></div>
-      <p className="themed-caption">{glow >= 1 ? "הלב מאיר" : `${done} מתוך ${total}`}</p>
+    <div className={`heartsky ${full ? "is-full" : ""}`}>
+      <svg viewBox="-24 -22 48 48" role="presentation">
+        <defs>
+          <linearGradient id="heart-gold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff1c2" />
+            <stop offset=".45" stopColor="#e9b955" />
+            <stop offset="1" stopColor="#9c6a22" />
+          </linearGradient>
+        </defs>
+        {/* the frame of golden lines and vertices that opens around the finished heart */}
+        <g className="heart-frame">
+          <path d={heartOutline(1.32)} />
+          {vertices.map((v, i) => <line key={`r${i}`} x1={v[0]} y1={v[1]} x2={outer[i * 2][0]} y2={outer[i * 2][1]} />)}
+          {outer.map((p, i) => <circle key={`o${i}`} cx={p[0]} cy={p[1]} r={i % 2 ? 0.45 : 0.75} />)}
+        </g>
+        {/* the faint guide of the heart still to be drawn */}
+        <path className="heart-guide" d={heartOutline(1)} />
+        <path className="heart-fill" d={heartOutline(1)} fill="url(#heart-gold)" />
+        {/* the lines already stretched, one per correct answer */}
+        {Array.from({ length: Math.min(done, n) }, (_, i) => (
+          <path key={i} className={`heart-line ${i === done - 1 ? "is-new" : ""}`} d={`M ${heartArc(ts[i], ts[i + 1])}`} pathLength="1" />
+        ))}
+        {vertices.map((v, i) => {
+          const lit = full || (done > 0 && i <= done);
+          return <circle key={i} className={`heart-vertex ${lit ? "is-lit" : ""}`} cx={v[0]} cy={v[1]} r="1" />;
+        })}
+      </svg>
+      <p className="themed-caption">{full ? "הלב מאיר" : `${done} מתוך ${total}`}</p>
     </div>
   );
 }

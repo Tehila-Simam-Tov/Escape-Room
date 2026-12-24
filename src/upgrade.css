@@ -749,14 +749,30 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
 /* Room 12 — heart of stars */
 .heartsky { display: grid; justify-items: center; gap: 8px; width: 100%; }
 .themed-12 { background: radial-gradient(ellipse at 50% 0%, #544333, #17110b 70%); }
-.themed-12 .themed-photo { opacity: .2; }
-.heartsky svg { width: min(320px, 82vw); aspect-ratio: 1; overflow: visible; }
+.themed-12 .themed-photo { opacity: .12; filter: blur(2px) saturate(.8); }
+.heartsky svg { width: min(300px, 78vw); aspect-ratio: 1; margin-bottom: 6px; overflow: visible; }
 .far-star { fill: #fff; opacity: .6; animation: blink 2.6s var(--d) ease-in-out infinite; }
-.heart-line { fill: none; stroke: #ffcf5a; stroke-width: .8; stroke-linejoin: round; filter: drop-shadow(0 0 2px #ffcf5a); }
-.heartsky.is-full .heart-line { fill: rgba(213, 118, 88, .35); stroke: #fff4cf; stroke-width: 1.2; animation: glow-pulse 2s ease-in-out infinite; }
-.heart-star { fill: rgba(255, 255, 255, .35); transition: r .6s, fill .6s; }
-.heart-star.is-lit { fill: #fff4cf; filter: drop-shadow(0 0 3px #ffcf5a); }
-.heart-star.is-new { animation: pulse-scale .8s ease-in-out 2; transform-box: fill-box; transform-origin: center; }
+/* the faint outline still waiting to be drawn */
+.heart-guide { fill: none; stroke: rgba(240, 205, 130, .22); stroke-width: .35; stroke-dasharray: .8 1.2; }
+/* each correct answer stretches a golden line, drawn slowly from vertex to vertex */
+.heart-line { fill: none; stroke: #f3c869; stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.4px rgba(255, 207, 90, .9)); }
+.heart-line.is-new { stroke-dasharray: 1; animation: heart-draw 1.6s .2s ease-in-out both; }
+.heart-vertex { fill: rgba(240, 210, 150, .3); stroke: rgba(240, 210, 150, .35); stroke-width: .2; transition: fill 1.2s, filter 1.2s; }
+.heart-vertex.is-lit { fill: #fff1c2; stroke: #c98f33; filter: drop-shadow(0 0 1.6px #ffcf5a); }
+/* the gold that fills the finished heart, and the frame of lines and vertices around it */
+.heart-fill { opacity: 0; transition: opacity 2.4s ease-in-out; }
+.heart-frame { opacity: 0; transition: opacity 2.6s .8s ease-in-out; }
+.heart-frame path, .heart-frame line { fill: none; stroke: #e7b65a; stroke-width: .35; stroke-linejoin: round; }
+.heart-frame circle { fill: #ffe7a6; filter: drop-shadow(0 0 1.2px #ffcf5a); }
+.heartsky.is-full .heart-fill { opacity: 1; filter: drop-shadow(0 0 4px rgba(255, 200, 100, .7)); }
+.heartsky.is-full .heart-frame { opacity: 1; }
+.heartsky.is-full .heart-line { stroke: #fff1c2; }
+.heartsky.is-full svg { animation: glow-pulse 6s 3s ease-in-out infinite; }
+@keyframes heart-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .heart-line.is-new { animation: none; }
+  .heartsky.is-full svg { animation: none; }
+}
 
 @media (max-width: 760px) {
   .themed-stage { min-height: 300px; }
