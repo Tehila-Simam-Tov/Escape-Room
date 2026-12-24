@@ -1344,8 +1344,14 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
   );
 }
 
-function RoomSkipButton({ activeLock, onSkip }) {
-  if (activeLock.id >= LOCKS.length) return null;
+function RoomSkipButton({ activeLock, onSkip, onFinale }) {
+  if (activeLock.id >= LOCKS.length) {
+    return (
+      <button className="skip-room-button" type="button" onClick={onFinale}>
+        דלג לסיום <span aria-hidden="true">←</span>
+      </button>
+    );
+  }
   return (
     <button className="skip-room-button" type="button" onClick={onSkip}>
       דלג לחדר הבא <span aria-hidden="true">←</span>
@@ -1736,6 +1742,17 @@ function App() {
       screen: "room",
     };
   });
+  // From the last room straight to the finale: every lock is opened with its letter and the chest opens.
+  const skipToFinale = () => {
+    stopNarration();
+    setState((current) => ({
+      ...current,
+      completed: { ...Object.fromEntries(LOCKS.map((lock) => [lock.id, lock.letter])), ...current.completed },
+      unlockedThrough: LOCKS.length,
+      screen: "treasure",
+      chestOpened: true,
+    }));
+  };
   const answerQuestion = (id, index) => {
     const lock = LOCKS.find((item) => item.id === id);
     if (!lock) return;
@@ -1838,7 +1855,7 @@ function App() {
         onMap={backToMap}
         onAnswer={answerQuestion}
       />
-      <RoomSkipButton activeLock={activeLock} onSkip={skipToNextRoom} />
+      <RoomSkipButton activeLock={activeLock} onSkip={skipToNextRoom} onFinale={skipToFinale} />
     </RoomTeam.Provider>,
   );
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} />);
