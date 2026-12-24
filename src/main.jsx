@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration } from "./audio.js";
-import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
+import { Atmosphere, Chest, DesertScene, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES } from "./rooms/narration-lines.js";
@@ -479,7 +479,8 @@ function readSavedState() {
 
 const PROLOGUE_SFX = ["goldBell", "whoosh", "swell", "chest", "rumble"];
 
-// The opening shot: a wide desert, the camera moves down to an old dig, the wind uncovers a closed chest,
+// The story is told first (Prologue, up to the moment her fingers touch metal under the sand); then this shot
+// shows what she found: a wide desert, the camera moves down to an old dig, the wind uncovers a closed chest,
 // a ray of sun catches its metal and the engraved mark 12 appears. Every narrated line has its matching picture and sound.
 const GATE_BEATS = [0, 1500, 3000, 7400, 10400, 13600];
 const GATE_CAPTIONS = [
@@ -490,13 +491,11 @@ const GATE_CAPTIONS = [
   "התיבה נמצאה. 12 מנעולים עדיין נעולים.",
 ];
 
-function Gate({ onEnter }) {
+function Gate({ onEnter, withSound: startWithSound = false }) {
   const [run, setRun] = useState(0);
   const [beat, setBeat] = useState(0);
   const [launching, setLaunching] = useState(false);
-  const [withSound, setWithSound] = useState(false);
-  // Browsers block sound until the first tap: the entrance asks for it with one clear button.
-  const [askAudio, setAskAudio] = useState(true);
+  const [withSound, setWithSound] = useState(startWithSound);
 
   useEffect(() => {
     let alive = true;
@@ -535,7 +534,7 @@ function Gate({ onEnter }) {
   };
 
   return (
-    <main className={`screen screen-gate cine beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1">
+    <main className={`screen screen-gate cine from-story beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1">
       <div className="cine-world" key={run} aria-hidden="true">
         <div className="cine-photo cine-plain" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
         <div className="cine-sky" />
@@ -571,19 +570,7 @@ function Gate({ onEnter }) {
           <p className="cine-caption" key={beat}>{GATE_CAPTIONS[beat]}</p>
         )}
       </section>
-      {askAudio && !launching && (
-        <div className="audio-gate" role="dialog" aria-modal="true" aria-labelledby="audio-gate-title">
-          <div className="audio-gate-card">
-            <h2 id="audio-gate-title">התיבה הסודית</h2>
-            <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
-            <button type="button" className="primary-button" autoFocus onClick={() => { setAskAudio(false); playWithSound(); }}>
-              <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
-            </button>
-            <button type="button" className="text-button" onClick={() => { sound.init(); setAskAudio(false); }}>המשך בלי קול</button>
-          </div>
-        </div>
-      )}
-      {!launching && !askAudio && (
+      {!launching && (
         <div className="cine-chips">
           {!withSound && <button type="button" className="ghost-button" onClick={playWithSound}>🔊 צפייה עם צליל וקריינות</button>}
           {beat < 5 && <button type="button" className="ghost-button" onClick={skip}>דלגו ⏭</button>}
@@ -593,48 +580,82 @@ function Gate({ onEnter }) {
   );
 }
 
-function Prologue({ onDone }) {
+// The story comes first and ends in the cave, at the moment her fingers touch metal under the sand:
+// the chest itself is seen only in the shot that follows (Gate), so the opening does not give it away.
+const STORY_SCENES = PROLOGUE.slice(0, 3);
+
+function Prologue({ onDone, onSkip, askAudio: ask = false, onAudio }) {
   const [index, setIndex] = useState(0);
-  const scene = PROLOGUE[index];
-  const isLast = index === PROLOGUE.length - 1;
+  const [askAudio, setAskAudio] = useState(ask);
+  const [withSound, setWithSound] = useState(!ask);
+  const [leaving, setLeaving] = useState(false);
+  const scene = STORY_SCENES[index];
+  const isLast = index === STORY_SCENES.length - 1;
   const next = () => {
+    if (askAudio || leaving) return;
     stopNarration();
-    if (isLast) { sound.play("whoosh"); onDone(); } else setIndex((current) => current + 1);
+    if (!isLast) { setIndex((current) => current + 1); return; }
+    // Sand blows over the cave and the picture opens onto the desert where the chest lies.
+    sound.play("gust");
+    sound.play("sand");
+    setLeaving(true);
+    window.setTimeout(() => onDone(withSound), 1500);
   };
   useSkipNarration(next);
 
+  const choose = (on) => {
+    sound.init();
+    sound.setMood("desert");
+    setWithSound(on);
+    onAudio?.(on);
+    setAskAudio(false);
+  };
+
   useEffect(() => {
+    if (askAudio) return undefined;
     let alive = true;
     let timer;
     sound.play(PROLOGUE_SFX[index]);
     const started = Date.now();
-    narrate(`${scene.title}. ${scene.text}`).then(() => {
+    const spoken = withSound ? narrate(`${scene.title}. ${scene.text}`) : Promise.resolve();
+    spoken.then(() => {
       if (!alive) return;
-      const wait = Math.max(1600, 7600 - (Date.now() - started));
+      const wait = Math.max(withSound ? 1600 : 9000, 7600 - (Date.now() - started));
       timer = window.setTimeout(() => alive && next(), wait);
     });
     return () => { alive = false; window.clearTimeout(timer); };
-  }, [index]);
+  }, [index, askAudio]);
 
   return (
-    <main className={`screen screen-prologue scene-${index}`} dir="rtl" tabIndex="-1" onClick={next}>
+    <main className={`screen screen-prologue scene-${index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={next}>
       <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} /></div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
-      {index >= 3 && <div className="prologue-chest" key={`chest-${index}`}><Chest open={false} size="medium" /></div>}
-      {index === 4 && <LightBurst intensity={0.7} />}
       <section className="prologue-scene" key={index} aria-live="polite">
         <p className="prologue-time">{scene.time}</p>
         <h1 className="gold-title">{scene.title}</h1>
         <CaptionedText className="prologue-text" text={scene.text} />
       </section>
       <div className="prologue-controls" onClick={(event) => event.stopPropagation()}>
-        <div className="prologue-dots" aria-label={`סצנה ${index + 1} מתוך ${PROLOGUE.length}`}>
-          {PROLOGUE.map((_, dot) => <span key={dot} className={dot < index ? "is-on" : dot === index ? "is-now" : ""} />)}
+        <div className="prologue-dots" aria-label={`סצנה ${index + 1} מתוך ${STORY_SCENES.length}`}>
+          {STORY_SCENES.map((_, dot) => <span key={dot} className={dot < index ? "is-on" : dot === index ? "is-now" : ""} />)}
         </div>
-        <button type="button" className="ghost-button" onClick={next}>{isLast ? "פותחים את המסע" : "המשך"} <span aria-hidden="true">←</span></button>
-        <button type="button" className="ghost-button prologue-skip" onClick={() => { stopNarration(); onDone(); }}>דלגו על הפתיח</button>
+        <button type="button" className="ghost-button" onClick={next}>המשך <span aria-hidden="true">←</span></button>
+        <button type="button" className="ghost-button prologue-skip" onClick={() => { stopNarration(); onSkip(); }}>דלגו על הפתיח</button>
       </div>
+      {leaving && <div className="story-dissolve" aria-hidden="true" />}
+      {askAudio && (
+        <div className="audio-gate" role="dialog" aria-modal="true" aria-labelledby="audio-gate-title" onClick={(event) => event.stopPropagation()}>
+          <div className="audio-gate-card">
+            <h2 id="audio-gate-title">התיבה הסודית</h2>
+            <p>החוויה כוללת מוזיקה, אפקטים וקריינות. הגבירו את הרמקולים.</p>
+            <button type="button" className="primary-button" autoFocus onClick={() => choose(true)}>
+              <span aria-hidden="true">🔊</span> הפעל שמע וחוויה
+            </button>
+            <button type="button" className="text-button" onClick={() => choose(false)}>המשך בלי קול</button>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -711,7 +732,9 @@ function TeamCrest({ name, lockId }) {
 }
 
 function Opening({ onStart, savedTeams = {} }) {
-  const [stage, setStage] = useState("gate");
+  const [stage, setStage] = useState("prologue");
+  const [firstRun, setFirstRun] = useState(true);
+  const [withSound, setWithSound] = useState(false);
   const [teams, setTeams] = useState(() => Object.fromEntries(LOCKS.map((lock) => [lock.id, savedTeams[lock.id] || ""])));
 
   const submit = (event) => {
@@ -729,8 +752,15 @@ function Opening({ onStart, savedTeams = {} }) {
     }
   }, [stage]);
 
-  if (stage === "gate") return <Gate onEnter={() => { sound.init(); sound.setMood("desert"); setStage("prologue"); }} />;
-  if (stage === "prologue") return <Prologue onDone={() => setStage("title")} />;
+  if (stage === "prologue") return (
+    <Prologue
+      askAudio={firstRun}
+      onAudio={setWithSound}
+      onDone={(on) => { setFirstRun(false); setWithSound(on); setStage("gate"); }}
+      onSkip={() => { setFirstRun(false); setStage("title"); }}
+    />
+  );
+  if (stage === "gate") return <Gate withSound={withSound} onEnter={() => { sound.init(); sound.setMood("desert"); setStage("title"); }} />;
   if (stage === "roster") return <TeamRoster teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
 
   return (

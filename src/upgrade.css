@@ -808,3 +808,21 @@ body { background: radial-gradient(ellipse at 50% 0%, #8d6542, #2c2117 70%); }
 .switch-demo .item-clock { width: 60px; height: 60px; margin: 5px; }
 .motion-fall, .motion-zig { left: min(var(--x), calc(100% - var(--size) - 8px)); }
 .motion-zig { left: clamp(34px, var(--x), calc(100% - var(--size) - 40px)); }
+
+/* The story hands over to the chest shot: warm sand blows across the cave, and the desert opens out of the same colour. */
+.story-dissolve {
+  position: fixed; inset: 0; z-index: 30; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, rgba(244, 205, 140, .92), rgba(196, 140, 78, .96) 60%, #8a5a2e);
+  animation: story-dissolve-in 1.5s ease-in both;
+}
+.screen-prologue.is-leaving .prologue-scene, .screen-prologue.is-leaving .prologue-controls { opacity: 0; transition: opacity .9s ease; }
+.screen-gate.from-story::after {
+  content: ""; position: absolute; inset: 0; z-index: 20; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 60%, rgba(244, 205, 140, .92), rgba(196, 140, 78, .96) 60%, #8a5a2e);
+  animation: story-dissolve-out 2.2s ease-out both;
+}
+@keyframes story-dissolve-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes story-dissolve-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .story-dissolve, .screen-gate.from-story::after { animation-duration: .01s; }
+}
