@@ -31,14 +31,32 @@ function usePointerTilt(ref) {
 // perspective tilt that follows the pointer, slow camera push, sun glare with
 // lens flares, drifting heat haze and wind-blown sand.
 // frame: a closer crop of the photo ({ size: width as % of the screen, pos }); on a tall screen it still covers (the photos are 3:2).
-export function DesertScene({ photo, tone = "day", frame }) {
+// Several photos: they take turns slowly, one fading into the next (each stays SLIDE_MS).
+const SLIDE_MS = 14000;
+function useSlideIndex(count) {
+  const [index, setIndex] = useState(0);
+  useEffect(() => {
+    if (count < 2 || reducedMotion()) return undefined;
+    const timer = setInterval(() => setIndex((i) => (i + 1) % count), SLIDE_MS);
+    return () => clearInterval(timer);
+  }, [count]);
+  return index;
+}
+
+export function DesertScene({ photo, photos, tone = "day", frame }) {
   const ref = useRef(null);
   usePointerTilt(ref);
+  const slides = photos?.length ? photos : null;
+  const index = useSlideIndex(slides ? slides.length : 0);
   return (
     <div className={`desert-scene tone-${tone}`} ref={ref} aria-hidden="true">
       <div className="desert-sky" />
       <div className="desert-camera">
-        <div className="desert-photo" style={{ backgroundImage: `url("${photo}")`, ...(frame ? { backgroundSize: `max(${frame.size}, 150vh) auto`, backgroundPosition: frame.pos, backgroundRepeat: "no-repeat" } : null) }} />
+        {slides ? slides.map((src, i) => (
+          <div key={src} className={`desert-photo desert-slide${i === index ? " is-on" : ""}`} style={{ backgroundImage: `url("${src}")` }} />
+        )) : (
+          <div className="desert-photo" style={{ backgroundImage: `url("${photo}")`, ...(frame ? { backgroundSize: `max(${frame.size}, 150vh) auto`, backgroundPosition: frame.pos, backgroundRepeat: "no-repeat" } : null) }} />
+        )}
       </div>
       <div className="desert-grade" />
       <div className="desert-sun"><i className="sun-core" /><i className="sun-ring" /><i className="flare f1" /><i className="flare f2" /><i className="flare f3" /></div>
@@ -154,10 +172,10 @@ export function Particles({ mode = "dust", count = 60 }) {
 }
 
 // Full-screen cinematic backdrop used by every screen.
-export function Atmosphere({ photo, tone = "day", variant = "desert", particles = "dust" }) {
+export function Atmosphere({ photo, photos, tone = "day", variant = "desert", particles = "dust" }) {
   return (
-    <div className={`atmosphere atmosphere-${variant}`} aria-hidden="true">
-      {photo && <DesertScene photo={photo} tone={tone} />}
+    <div className={`atmosphere atmosphere-${variant}${photos?.length ? " has-slides" : ""}`} aria-hidden="true">
+      {(photo || photos?.length) && <DesertScene photo={photo} photos={photos} tone={tone} />}
       <div className="atmosphere-shade" />
       <Particles mode={particles} count={particles === "stars" ? 140 : particles === "gold" ? 90 : 70} />
       <div className="atmosphere-vignette" />

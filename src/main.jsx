@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration } from "./audio.js";
 import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
+import { ROOM_ART } from "./room-art.js";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES, GATE_LINES, STORY_LINES, WAKE_LINE, CALL_LINE, CHEST_INTRO, BEFORE_OPEN_LINE } from "./rooms/narration-lines.js";
 import { Stage, IllusionStage, TrioStage } from "./rooms/Stage.jsx";
@@ -25,6 +26,7 @@ import "./design-system.css";
 import "./materials.css";
 import "./world/chest-finale.css";
 import "./world/key-reveal.css";
+import "./room-art.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
 const SECRET = "האהבה היא אוצר";
@@ -1820,8 +1822,9 @@ function App() {
   const atmosphere = (() => {
     if ((state.screen === "room" || state.screen === "reveal") && activeLock) {
       const [photo, tone] = ROOM_SCENES[activeLock.id];
-      if (state.screen === "reveal") return { variant: "reveal", photo, tone: "golden", particles: "gold" };
-      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
+      const art = ROOM_ART[activeLock.id];
+      if (state.screen === "reveal") return { variant: "reveal", photo: art?.exit || photo, tone: "golden", particles: "gold" };
+      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], photos: art?.slides, tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
