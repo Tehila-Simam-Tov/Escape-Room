@@ -560,6 +560,21 @@ class SoundEngine {
         this.noiseBurst(t, 0.22, { type: "bandpass", from: 2500, to: 4200, gain: 0.12, q: 2 });
         this.noiseBurst(t + 0.16, 0.18, { type: "bandpass", from: 3000, to: 5000, gain: 0.08, q: 2 });
         break;
+      case "typeKey": { // one key of an old typewriter: a dry clack, a little different each time
+        const f = 1500 + Math.random() * 500;
+        this.noiseBurst(t, 0.04, { type: "bandpass", from: f, to: f * 0.8, gain: 0.09, q: 4, pan: (Math.random() - 0.5) * 0.3 });
+        this.voice("triangle", 170 + Math.random() * 30, t, 0.05, 0.03, s, { attack: 0.001, release: 0.04 });
+        break;
+      }
+      case "typeBell": // the small bell of the carriage at the end of a line
+        this.voice("sine", NOTE(93), t, 0.6, 0.025, s, { attack: 0.002, release: 0.55 });
+        this.noiseBurst(t + 0.05, 0.18, { type: "bandpass", from: 900, to: 500, gain: 0.05, q: 2 });
+        break;
+      case "stamp": // the rubber stamp pressed onto the page: a soft, heavy thud
+        this.noiseBurst(t, 0.16, { type: "lowpass", from: 700, to: 160, gain: 0.35 });
+        this.voice("sine", 92, t, 0.28, 0.16, s, { attack: 0.004, release: 0.25 });
+        this.noiseBurst(t + 0.02, 0.08, { type: "bandpass", from: 2400, to: 1800, gain: 0.05, q: 2 });
+        break;
       case "tap":
         this.voice("sine", 620, t, 0.09, 0.08, s, { attack: 0.001, release: 0.08 });
         this.noiseBurst(t, 0.05, { type: "bandpass", from: 1600, to: 1400, gain: 0.12, q: 3 });

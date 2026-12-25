@@ -10,7 +10,7 @@ import { LockStripBar, lockCells } from "./LockStripBar.jsx";
 const PHASES = [0, KT.keyIn, KT.release, KT.trail, KT.anchor, KT.end];
 const phaseAt = (ms) => PHASES.reduce((p, at, i) => (ms >= at ? i : p), 0);
 
-export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx, nextLock, onMap, onNext, onFinal }) {
+export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx, nextLock, onMap, onNext, onFinal, onRecord }) {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
   const slotRef = useRef(null);
@@ -100,6 +100,14 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
   const num = String(lock.id).padStart(2, "0");
   const done = phase >= 5;
 
+  // once the letter is in its place, the case goes straight to the investigation log
+  useEffect(() => {
+    if (!done || !onRecord) return undefined;
+    if (Number(new URLSearchParams(window.location.search).get("revealAt")) > 0) return undefined;
+    const t = window.setTimeout(onRecord, still ? 1200 : 2600);
+    return () => window.clearTimeout(t);
+  }, [done, run]);
+
   return (
     <main ref={rootRef} className={`kr-stage kr-${mode} kr-phase-${phase}`} dir="rtl" id="main-content" tabIndex="-1" aria-label={`מנעול ${num} נפתח`}>
       {mode === "3d" ? (
@@ -144,10 +152,14 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
       </section>
 
       <div className={`kr-actions ${done ? "is-shown" : ""}`}>
-        <button type="button" className="primary-button" onClick={onMap} tabIndex={done ? 0 : -1}>חזרה אל התיבה <span aria-hidden="true">←</span></button>
-        {nextLock
-          ? <button type="button" className="ghost-button" onClick={() => onNext(nextLock.id)} tabIndex={done ? 0 : -1} title={nextLock.title}>המשך לחקירה הבאה</button>
-          : allOpen && onFinal && <button type="button" className="ghost-button" onClick={onFinal} tabIndex={done ? 0 : -1}>אל המילה האחרונה</button>}
+        {onRecord ? (
+          <button type="button" className="primary-button" onClick={onRecord} tabIndex={done ? 0 : -1}>אל יומן החקירות <span aria-hidden="true">←</span></button>
+        ) : <>
+          <button type="button" className="primary-button" onClick={onMap} tabIndex={done ? 0 : -1}>חזרה אל התיבה <span aria-hidden="true">←</span></button>
+          {nextLock
+            ? <button type="button" className="ghost-button" onClick={() => onNext(nextLock.id)} tabIndex={done ? 0 : -1} title={nextLock.title}>המשך לחקירה הבאה</button>
+            : allOpen && onFinal && <button type="button" className="ghost-button" onClick={onFinal} tabIndex={done ? 0 : -1}>אל המילה האחרונה</button>}
+        </>}
       </div>
     </main>
   );

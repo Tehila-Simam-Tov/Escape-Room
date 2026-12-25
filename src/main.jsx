@@ -18,6 +18,7 @@ import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js"
 import { loadOverrides } from "./overrides.js";
 import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
+import { CaseRecord } from "./world/CaseRecord.jsx";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { BonusButton } from "./BonusQuestions.jsx";
 import { bonusPool } from "./bonusQuestions.js";
@@ -453,7 +454,7 @@ function normalizeSavedState(saved) {
     if (Number.isInteger(used) && used > 0) bonusUsed[lock.id] = Math.min(used, bonusPool(lock.id).length);
   });
 
-  const validScreens = ["intro", "map", "room", "reveal", "password", "treasure"];
+  const validScreens = ["intro", "map", "room", "reveal", "record", "password", "treasure"];
   const started = saved.started === true;
   const name = typeof saved.name === "string" ? saved.name.trim().slice(0, 28) : "";
   const activeLockId = Number.isInteger(saved.activeLockId) && LOCKS.some((lock) => lock.id === saved.activeLockId) ? saved.activeLockId : 1;
@@ -468,7 +469,7 @@ function normalizeSavedState(saved) {
   if (!started) screen = "intro";
   if (screen === "room" && activeLockId > furthestAvailable) screen = "map";
   if ((screen === "password" || screen === "treasure") && Object.keys(completed).length !== LOCKS.length) screen = "map";
-  if (screen === "reveal" && !completed[activeLockId]) screen = "map";
+  if ((screen === "reveal" || screen === "record") && !completed[activeLockId]) screen = "map";
 
   return {
     name,
@@ -1455,7 +1456,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
           )}
           {selected !== null && !hasStage && (
             <p className={`answer-feedback ${isCorrect ? "feedback-success" : "feedback-retry"}`} role="status" aria-live="polite">
-              {isCorrect ? (isZoomCase ? "נכון. הפרטים הקטנים מחברים את העדות." : "נכון. הרמז הובן.") : "לא בדיוק. הביטו שוב בפרטים ונסו אפשרות אחרת."}
+              {isCorrect ? (isZoomCase ? "נכון. הפרטים הקטנים מחברים את העדות." : "נכון!") : "לא בדיוק. הביטו שוב בפרטים ונסו אפשרות אחרת."}
               {isCorrect && question.explain && <><br /><small className="rule-source">{question.explain}</small></>}
               {isCorrect && lock.id === 3 && <span className="conclusion-seal">הבעה היא רמז, לא אבחנה</span>}
             </p>
@@ -1504,7 +1505,7 @@ const UNLOCK_MOMENTS = {
 };
 
 // The lock opens inside the room, in 3D: the key turns, the letter plate rises, and its light goes to its place on the board.
-function KeyReveal({ lock, completed, team, onMap, onNext, onFinal }) {
+function KeyReveal({ lock, completed, team, onMap, onNext, onFinal, onRecord }) {
   const nextLock = LOCKS.find((item) => !completed[item.id]);
   return (
     <KeyRevealStage
@@ -1519,6 +1520,28 @@ function KeyReveal({ lock, completed, team, onMap, onNext, onFinal }) {
       onMap={onMap}
       onNext={onNext}
       onFinal={onFinal}
+      onRecord={onRecord}
+    />
+  );
+}
+
+// Then the case is written into the investigation log.
+function CaseRecordScreen({ lock, completed, team, onMap, onNext, onFinal, onShown }) {
+  const nextLock = LOCKS.find((item) => !completed[item.id]);
+  return (
+    <CaseRecord
+      lock={lock}
+      locks={LOCKS}
+      completed={completed}
+      team={team}
+      heroine={HEROINE}
+      conclusion={STORY[lock.id]?.reveal || lock.virtue}
+      photo={EVIDENCE_IMAGES[lock.id - 1]}
+      nextLock={nextLock}
+      onMap={onMap}
+      onNext={onNext}
+      onFinal={onFinal}
+      onShown={onShown}
     />
   );
 }
@@ -1788,6 +1811,7 @@ function App() {
       sound.play("magic");
       timer = window.setTimeout(() => { sound.play("reveal"); narrate(roomFinale(lock)); }, 900);
     }
+    if (state.screen === "record" && lock) sound.setMood("diary");
     if (state.screen === "password") {
       sound.setMood("heart");
       narrate(BEFORE_OPEN_LINE);
@@ -1843,6 +1867,7 @@ function App() {
     setState((current) => ({ ...current, questionByLock: { ...current.questionByLock, [id]: index + 1 } }));
   };
   const backToMap = () => { sound.play("steps"); setState((current) => ({ ...current, screen: "map" })); };
+  const toRecord = () => setState((current) => (current.screen === "reveal" && current.completed[current.activeLockId] ? { ...current, screen: "record" } : current));
   const markStamped = (ids) => setState((current) => ({ ...current, stamped: { ...(current.stamped || {}), ...Object.fromEntries(ids.map((id) => [id, true])) } }));
   const takeBonus = (id, used) => setState((current) => ({ ...current, bonusUsed: { ...(current.bonusUsed || {}), [id]: Math.max(used, current.bonusUsed?.[id] || 0) } }));
   const setTeamName = (id, name) => setState((current) => ({ ...current, teamNames: { ...(current.teamNames || {}), [id]: name } }));
@@ -1903,9 +1928,13 @@ function App() {
   const activeLock = LOCKS.find((lock) => lock.id === state.activeLockId);
   const atmosphere = (() => {
     if ((state.screen === "room" || state.screen === "reveal") && activeLock) {
-      const [photo, tone] = ROOM_SCENES[activeLock.id];
+      const [photo] = ROOM_SCENES[activeLock.id];
       const art = ROOM_ART[activeLock.id];
       if (state.screen === "reveal") return { variant: "reveal", photo: art?.exit || photo, tone: "golden", particles: "gold" };
+    }
+    if (state.screen === "record") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
+    if (state.screen === "room" && activeLock) {
+      const art = ROOM_ART[activeLock.id];
       return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], photos: art?.slides?.map((src) => src || EVIDENCE_IMAGES[activeLock.id - 1]), tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
@@ -1942,7 +1971,8 @@ function App() {
       <BonusButton key={`bonus-${activeLock.id}`} lockId={activeLock.id} used={state.bonusUsed?.[activeLock.id] || 0} onUse={takeBonus} />
     </RoomTeam.Provider>,
   );
-  if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} />);
+  if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onRecord={toRecord} />);
+  if (state.screen === "record" && activeLock) return withStorageNotice(<CaseRecordScreen lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onShown={(id) => markStamped([id])} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
   if (state.screen === "treasure") return withStorageNotice(<ChestFinalePhoto locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} onStamped={markStamped} />);
