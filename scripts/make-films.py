@@ -38,17 +38,19 @@ FILMS = {
     "world-02": ("655731ae", [(3.15, 3.8)], 7),          # the diary on the chest, a thread of light to the locks
     "world-06": ("dd7fbf8a", [(0, 1.5)], 4),             # the great book in the old library, the desert in the windows
     "world-10": ("b54fa567", [(3.1, 7.95)], 1.5),        # one frame after another gets its own light
-    "world-11": ("2ba3fa47", [(0.7, 2.25)], 4),           # the locked book opens
+    "room-11": ("0afbc9d4", [(1.0, 2.5)], 4.5),          # the book of rules in the old library, the padlock still on its chain
+    "world-11": ("0afbc9d4", [(5.5, 7.95)], 2.8),        # the book lies open and the sun fills the library (the flying book before it is left out)
+    "log-open": ("2ba3fa47", [(0.35, 1.95)], 2.1),       # the investigation log: the leather cover opens (before any letters light up)
     "open-01": ("b2446614", [(3.5, 4.45)], 4.5),            # the lock opens
     "open-04": ("2fbd787f", [(0, 1.5)], 3.4),            # the hourglass and the gears
     "open-05": ("d9d42b2e", [(4.3, 7.95)], 1.6),         # the noise becomes one calm wave
-    "open-11": ("2ba3fa47", [(5.5, 7.95)], 2.2),         # the doors open to the light
+    "open-11": ("0afbc9d4", [(5.4, 7.95)], 2.4),         # close to the book as it opens in the light
 }
 # The scenes indoors came out too dark: gamma
-BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-03": 1.12, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "world-11": 1.45, "open-11": 1.3, "open-04": 1.45, "open-05": 1.45,
+BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-03": 1.12, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "room-11": 1.5, "world-11": 1.2, "log-open": 1.4, "open-11": 1.15, "open-04": 1.45, "open-05": 1.45,
           "chest-found": 1.12, "chest-locks": 1.12, "chest-wakes": 1.15, "chest-plate": 1.12, "opening-rocks": 1.15, "world-02": 1.12}
 # Part of the frame that is used (width:height:x:y), here without the lamp on the lid
-CROP = {"room-03": "1056:594:150:126"}
+CROP = {"room-03": "1056:594:150:126", "log-open": "704:396:380:262", "open-11": "896:504:300:216"}
 
 def film(name):
     key, parts, slow = FILMS[name]
@@ -89,7 +91,7 @@ STILLS = {
     "rooms/room-08": ("5c5b7a4c", ALL, 1.45),
     "rooms/room-09": ("5ed3ca4e", (10, 28, 82, 100), 1.05),
     "rooms/room-10": ("beb88354", ALL, 1.35),
-    "rooms/room-11": ("1fba8de9", (33, 46, 73, 86), 1.25),       # only the locked book, without the hall
+    "rooms/room-11": ("0afbc9d4", ALL, 1.45, 1.8),               # the library, the book and its padlock
     "rooms/room-12": ("Hero_shot_of_the_exact_2f488844", ALL, 1.1),
     "rooms/door": ("c44939c7", (44, 87, 66, 99), 1.15),           # old boards of the chest
     "rooms/station": ("c4448d18", ALL, 1.5),

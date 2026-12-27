@@ -1,0 +1,84 @@
+/* Who remembers the letters? (CodeGuess.jsx): twelve locks over the chest in the desert, and a keyboard of brass. */
+.screen-password.cg {
+  position: relative; box-sizing: border-box; width: 100%; max-width: none; min-height: 100vh; min-height: 100dvh; margin: 0; padding: clamp(12px, 2.4vh, 30px) 20px clamp(12px, 2.4vh, 28px); overflow: hidden;
+  display: grid; grid-template-rows: auto 1fr auto auto auto; justify-items: center; align-items: center; gap: clamp(6px, 1.3vh, 16px); text-align: center; perspective: 1300px;
+}
+.cg > :not(.cg-world, .cg-bloom, .gold-canvas) { z-index: 2; }
+.cg-world { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #7a4620; }
+.cg-world > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: cg-drift 24s ease-in-out infinite alternate; }
+@keyframes cg-drift { from { transform: scale(1.02); } to { transform: scale(1.12) translate(-1.2%, -1%); } }
+.cg-rays {
+  position: absolute; inset: -40%; mix-blend-mode: screen; opacity: calc(var(--found) * .75); transition: opacity 1.6s ease;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 140, .34) 0deg, transparent 5deg 12deg, rgba(255, 205, 120, .2) 17deg, transparent 21deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000, transparent 48%); mask-image: radial-gradient(circle, #000, transparent 48%); animation: cg-turn 70s linear infinite;
+}
+@keyframes cg-turn { to { transform: rotate(360deg); } }
+.cg-shade { position: absolute; inset: 0; transition: opacity 1.4s ease; background: linear-gradient(180deg, rgba(42, 18, 4, .74), rgba(42, 18, 4, .16) 32%, rgba(42, 18, 4, .3) 56%, rgba(32, 13, 3, .84)); }
+
+.cg-back.back-link { position: absolute; top: 20px; right: 24px; margin: 0; }
+.cg-skip.ghost-button { position: absolute; top: 16px; left: 70px; background: rgba(52, 25, 8, .72); color: #ffedc4; }
+.cg-head { width: min(1100px, 100%); }
+.cg-title.room-letters { margin: 0; font-size: clamp(34px, min(5vw, 9vh), 84px); line-height: 1.12; }
+.cg-lead { margin: 0; font-size: clamp(15px, 1.35vw, 21px); font-weight: 600; color: #fff3d6; text-shadow: 0 1px 3px #2a1204, 0 0 16px #2a1204; }
+
+/* ---------- the twelve locks ---------- */
+.cg-code { align-self: end; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px clamp(18px, 3.4vw, 58px); perspective: 1200px; }
+.cg-word { display: flex; gap: clamp(5px, .65vw, 12px); }
+.cg-lock {
+  --size: clamp(46px, min(6.4vw, 12vh), 104px); position: relative; width: var(--size); height: calc(var(--size) * 1.28); padding: 0; border: 0; background: none; cursor: pointer; color: inherit; opacity: 1;
+  animation: cg-arrive 1.3s calc(1s + var(--i) * 85ms) cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes cg-arrive { from { opacity: 0; transform: translate3d(0, 50vh, -700px) rotateX(-70deg); } to { opacity: 1; transform: none; } }
+.cg-turn { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 1s cubic-bezier(.3, 1.35, .5, 1); }
+.cg-lock.is-found .cg-turn { transform: rotateY(180deg); }
+.cg-front, .cg-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 11%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.cg-front { color: #d9a753; background: radial-gradient(ellipse at 50% 15%, #6b4220, #371c09 75%); box-shadow: inset 0 0 0 2px #b7822f, inset 0 0 0 5px rgba(28, 12, 2, .75), inset 0 0 0 6px rgba(240, 196, 110, .45), 0 14px 22px -8px rgba(26, 9, 0, .85); }
+.cg-front svg { width: 48%; filter: drop-shadow(0 2px 2px rgba(20, 8, 0, .8)); }
+.cg-face { transform: rotateY(180deg); background: radial-gradient(ellipse at 30% 5%, #fffbe0, transparent 55%), linear-gradient(160deg, #ffeaa8, #e6b04f 46%, #a86f24 82%, #dba953); box-shadow: inset 0 0 0 2px #7f5116, inset 0 0 0 5px rgba(255, 243, 200, .65), 0 0 34px rgba(255, 200, 90, .85), 0 14px 22px -8px rgba(26, 9, 0, .85); }
+.cg-face b { font-family: "Suez One", var(--font-display); font-weight: 400; font-size: calc(var(--size) * .78); line-height: 1; color: #4a2504; text-shadow: 0 2px 0 rgba(255, 246, 208, .85), 0 -1px 0 rgba(50, 22, 0, .5); }
+.cg-lock small { position: absolute; top: calc(100% + 3px); left: 0; right: 0; font: 700 14px/1 "Rubik", sans-serif; color: #ffe7b2; text-shadow: 0 1px 3px #2a1204; }
+.cg-lock.is-here .cg-turn { transform: translateY(-9%) scale(1.13); }
+.cg-lock.is-here .cg-front { color: #ffdc8a; animation: cg-here 2.8s ease-in-out infinite; }
+@keyframes cg-here { 0%, 100% { box-shadow: inset 0 0 0 2px #ffd883, inset 0 0 0 5px rgba(28, 12, 2, .7), 0 0 20px rgba(255, 200, 96, .6), 0 18px 26px -8px rgba(26, 9, 0, .9); } 50% { box-shadow: inset 0 0 0 2px #fff0bd, inset 0 0 0 5px rgba(28, 12, 2, .7), 0 0 46px 5px rgba(255, 206, 104, .95), 0 18px 26px -8px rgba(26, 9, 0, .9); } }
+/* a letter that is not right rises from the lock like a spark and goes out */
+.cg-wrong { position: absolute; font-family: "Suez One", var(--font-display); font-weight: 400; font-size: calc(var(--size) * .8); line-height: 1; color: #ffb27a; text-shadow: 0 0 18px #ff6a2a, 0 2px 3px #2a0d02; animation: cg-wrong 1.2s ease-out both; }
+@keyframes cg-wrong { 0% { opacity: 0; transform: scale(1.9); } 18% { opacity: 1; transform: scale(1) translateX(5px); } 30% { transform: translateX(-6px); } 42% { transform: translateX(4px); } 54% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-85%) scale(.7) rotate(8deg); filter: blur(4px); } }
+
+.cg-clue { margin: clamp(14px, 2.4vh, 26px) 0 0; min-height: 2.9em; display: grid; gap: 2px; font-size: clamp(16px, 1.35vw, 21px); line-height: 1.4; color: #fff1cf; text-shadow: 0 1px 3px #2a1204, 0 0 14px #2a1204; animation: rise .6s both; }
+.cg-clue b { font-family: "Suez One", var(--font-display); font-weight: 400; font-size: 1.35em; color: #ffd97a; }
+
+/* ---------- the keyboard ---------- */
+.cg-keys { display: grid; gap: clamp(5px, .9vh, 9px); animation: rise 1.2s 2s both; }
+.cg-keys > div { display: flex; justify-content: center; gap: clamp(4px, .5vw, 9px); }
+.cg-key { width: clamp(32px, min(4.6vw, 8.6vh), 66px); height: clamp(36px, 6.5vh, 58px); padding: 0; border: 0; background: none; cursor: pointer; opacity: 1; }
+.cg-key > span {
+  display: grid; place-items: center; width: 100%; height: calc(100% - 5px); border-radius: 9px; font: 400 clamp(20px, 3.4vh, 31px)/1 "Suez One", serif; color: #452404; text-shadow: 0 1px 0 rgba(255, 246, 210, .8);
+  background: linear-gradient(170deg, #fdebb8, #dfae58 60%, #b88236); box-shadow: inset 0 1px 0 #fffbe6, 0 5px 0 #6f4311, 0 10px 14px -4px rgba(22, 8, 0, .8); transition: transform .12s, box-shadow .12s, filter .3s, opacity .4s;
+}
+.cg-key:hover > span { filter: brightness(1.1); }
+.cg-key:active > span { transform: translateY(4px); box-shadow: inset 0 1px 0 #fffbe6, 0 1px 0 #6f4311; }
+.cg-key > .is-pressed { animation: cg-press .45s ease-out; }
+@keyframes cg-press { 0% { transform: translateY(5px); filter: brightness(1.35); box-shadow: 0 0 26px #ffcf6c; } 100% { transform: none; } }
+.cg-keys.is-few .cg-key:not(.is-lit) > span { opacity: .3; }
+.cg-key.is-lit > span { box-shadow: inset 0 1px 0 #fffbe6, 0 5px 0 #6f4311, 0 0 30px 5px rgba(255, 214, 120, .95); }
+.cg-hint.ghost-button { background: rgba(52, 25, 8, .72); color: #ffedc4; border-color: rgba(255, 220, 150, .6); }
+.cg-hint.is-calling { animation: cg-call 2.4s ease-in-out infinite; }
+@keyframes cg-call { 50% { box-shadow: 0 0 30px 5px rgba(255, 208, 110, .85); } }
+
+/* ---------- the sentence is whole ---------- */
+.cg.is-solved .cg-shade { opacity: .25; }
+.cg.is-solved :is(.cg-head, .cg-keys, .cg-hint, .cg-skip, .cg-back) { animation: cg-away .9s ease both; pointer-events: none; }
+@keyframes cg-away { from { opacity: 1; } to { opacity: 0; } }
+.cg.is-solved .cg-lock { animation: cg-lift 3.6s .7s cubic-bezier(.4, 0, .2, 1) both; }
+@keyframes cg-lift { 0% { transform: none; } 38% { transform: translate3d(0, -4vh, 90px) scale(1.06); filter: brightness(1); } 52% { filter: brightness(1.35) drop-shadow(0 0 30px rgba(255, 214, 120, 1)); } 100% { transform: translate3d(0, -9vh, 330px) scale(1.12); filter: brightness(1.5) drop-shadow(0 0 40px rgba(255, 224, 150, 1)); } }
+.cg.is-solved .cg-lock small { opacity: 0; transition: opacity .6s; }
+.cg-bloom { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 46%, #fffaf0, #ffe2a4 38%, #eeb052); }
+.cg.is-solved .cg-bloom { animation: cg-bloom 1.5s 2.8s ease-in both; }
+@keyframes cg-bloom { to { opacity: 1; } }
+
+@media (max-width: 760px) {
+  .screen-password.cg { grid-template-rows: auto auto auto auto auto; align-content: space-between; padding-top: 64px; }
+  .cg-code { flex-direction: column; align-items: center; gap: 24px; } .cg-lock { --size: 46px; }
+  .cg-key { width: 9.6vw; } .cg-back.back-link { right: 14px; top: 14px; } .cg-skip.ghost-button { left: 60px; top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .cg *, .cg-world > video { animation-duration: 1ms !important; animation-delay: 0ms !important; } .cg-bloom { display: none; } }

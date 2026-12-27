@@ -4,7 +4,7 @@
    parchment surfaces, ancient gold and worn bronze, wax-crimson seals.
    Loaded last: it sets the global tokens, the light layers, the framed cards,
    the colors of each room, the motion curves, and the new components
-   (captions, game master drawer, letter arranger, bronze roster plates).
+   (captions, game master drawer, the drawer).
    ===================================================================== */
 
 :root {
@@ -236,41 +236,47 @@ html.gm-open .gm-pending-tag {
 }
 .tape-player { position: relative; }
 
-/* ---------- The roster: twelve bronze plates ---------- */
-.roster-row input {
-  padding: 8px 12px 6px !important; border-radius: 4px; border: 1px solid #4d3416 !important;
-  color: #2c1a06 !important; font-style: normal !important; font-weight: 900 !important;
-  background:
-    radial-gradient(ellipse at 30% 0%, rgba(255, 250, 220, 0.45), transparent 60%),
-    linear-gradient(160deg, #e7c47a 0%, #b98a3e 40%, #7d5620 75%, #b38a45 100%) !important;
-  box-shadow: inset 0 0 0 2px rgba(90, 60, 18, 0.35), inset 0 1px 0 rgba(255, 240, 200, 0.7), 0 4px 8px -3px rgba(0, 0, 0, 0.45);
-  text-shadow: 0 1px 0 rgba(255, 238, 190, 0.6);
-}
-.roster-row input::placeholder { color: rgba(60, 35, 8, 0.55) !important; }
-.roster-row input:focus { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
-
 /* ---------- Narration captions ---------- */
 .captions {
   position: fixed; inset-inline: 0; top: clamp(78px, 11vh, 96px); z-index: 60; display: flex; justify-content: center;
   pointer-events: none; padding: 0 16px;
 }
-.captions p {
-  max-width: min(980px, 94vw); margin: 0; padding: 10px 20px; border-radius: 10px;
-  font-family: var(--font-display); font-size: calc(clamp(17px, 1.9vw, 24px) * var(--caption-scale, 1)); line-height: 1.6; text-align: center;
-  color: rgba(243, 231, 206, 0.6);
-  background: rgba(7, 5, 4, 0.72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  border: 1px solid rgba(221, 169, 75, 0.35);
-  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8);
-  animation: ds-fade 300ms ease-out both;
+/* The narrator's words: a strip of old paper written in ink sentence by sentence.
+   Inside a screen (DeskCaption) it grows upwards from the place of the line it replaces, so nothing on the screen moves when it comes and goes. */
+.desk-caption { position: relative; z-index: 5; width: 100%; display: grid; justify-items: center; }
+.desk-caption-rest { transition: opacity .8s ease; }
+.desk-caption.is-speaking .desk-caption-rest { opacity: 0; }
+.desk-caption .caption-strip { position: absolute; bottom: -4px; left: 50%; width: min(860px, 100%); translate: -50% 0; }
+.captions .caption-strip { position: relative; width: min(760px, 100%); }
+.caption-strip {
+  rotate: -.7deg;
+  display: grid; place-items: center; min-height: clamp(62px, 9vh, 84px); padding: 10px clamp(26px, 5vw, 58px) 12px;
+  pointer-events: none; opacity: 0; transition: opacity .8s ease; filter: drop-shadow(0 6px 7px rgba(45, 24, 6, .5));
 }
-.captions span { transition: color 380ms ease, text-shadow 380ms ease; }
-.captions span.is-now { color: var(--caption-glow); text-shadow: 0 0 18px rgba(248, 220, 136, 0.4); }
-.captions span.is-past { color: rgba(243, 231, 206, 0.82); }
+.is-speaking > .caption-strip { opacity: 1; }
+/* the paper unrolls from its middle; its ends curl and are torn */
+.caption-paper {
+  position: absolute; inset: 0; animation: desk-unroll 1.5s cubic-bezier(.3, .6, .2, 1) both;
+  background: linear-gradient(90deg, rgba(96, 58, 20, .75), rgba(255, 246, 220, .35) 2.6%, rgba(150, 100, 46, .32) 5%, transparent 11%, transparent 89%, rgba(150, 100, 46, .32) 95%, rgba(255, 246, 220, .35) 97.4%, rgba(96, 58, 20, .75)), url("../img/log/paper-right.webp") 50% 38% / cover; filter: sepia(.28) saturate(1.25);
+  clip-path: polygon(.6% 7%, 9% 3%, 21% 6%, 34% 2%, 48% 5%, 63% 1%, 77% 5%, 90% 2%, 99.3% 6%, 98.6% 24%, 99.8% 41%, 98.9% 60%, 100% 78%, 99.1% 95%, 86% 98%, 71% 95%, 57% 99%, 41% 96%, 27% 100%, 13% 96%, .8% 98%, 1.4% 80%, .2% 61%, 1.2% 44%, 0 25%);
+}
+@keyframes desk-unroll { from { transform: scaleX(.06); opacity: 0; } 25% { opacity: 1; } to { transform: none; opacity: 1; } }
+.caption-strip p {
+  position: relative; margin: 0; text-align: center; text-wrap: balance; color: #3a220e; text-shadow: 0 1px 0 rgba(255, 248, 225, .6);
+  font-family: "Gveret Levin", var(--font-display); font-weight: 400; line-height: 1.2;
+  font-size: calc(clamp(23px, 2.3vw, 36px) * var(--caption-scale, 1));
+}
+.caption-strip p span { opacity: 0; animation: desk-ink .7s ease-out calc(var(--i) * 110ms + 150ms) forwards; }
+@keyframes desk-ink { from { opacity: 0; filter: blur(3px); } to { opacity: 1; filter: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .caption-paper, .caption-strip p span { animation-duration: 1ms; animation-delay: 0ms; }
+}
 /* where the narrated text is already on screen, it lights up in place instead (CaptionedText) */
 .scene-stage:has(.room-briefing) ~ .captions,
 .scene-stage:has(.screen-prologue) ~ .captions,
 .scene-stage:has(.screen-gate) ~ .captions,
-.scene-stage:has(.screen-intro) ~ .captions { display: none; }
+.scene-stage:has(.screen-intro) ~ .captions,
+.scene-stage:has(.desk-caption) ~ .captions { display: none; }
 .briefing-text span, .prologue-text span { transition: color 420ms ease, text-shadow 420ms ease; }
 .briefing-text span.cc-now, .prologue-text span.cc-now { color: var(--caption-glow); text-shadow: 0 0 20px rgba(248, 220, 136, 0.45); }
 
@@ -352,40 +358,7 @@ html.is-projector :is(.question-panel h2, .answer-option, .briefing-text, .brief
   .stage-feedback, .answer-feedback, .question-label, .oral-note, .reveal-copy, .reveal-stamp, .password-copy, .scroll-explanation, .common-words) { zoom: 1.15; }
 html.is-projector [role="timer"] { zoom: 1.3; text-shadow: 0 0 22px var(--amber-signal); }
 html.is-projector .answer-option.answer-correct { box-shadow: 0 0 0 3px #38A884, 0 0 40px -4px rgba(56, 168, 132, 0.9) !important; }
-html.is-projector .captions p { font-size: calc(clamp(20px, 2.2vw, 30px) * var(--caption-scale, 1)); }
-
-/* ---------- The letter arranger (final code) ---------- */
-.arranger { margin: 18px 0 6px; display: grid; gap: 18px; justify-items: center; }
-.arranger-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(14px, 3vw, 34px); }
-.arranger-word { display: flex; gap: 6px; }
-.arranger-slot, .arranger-tile {
-  width: clamp(42px, 5.6vw, 64px); aspect-ratio: 3 / 4; display: grid; place-items: center; padding: 0; border-radius: 6px; cursor: pointer;
-  font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 40px); font-weight: 900; line-height: 1;
-}
-.arranger-slot {
-  border: 1px dashed rgba(221, 169, 75, 0.6); background: rgba(7, 5, 4, 0.55);
-  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.6);
-}
-.arranger-slot i { width: 40%; height: 2px; background: rgba(221, 169, 75, 0.5); align-self: end; margin-bottom: 22%; }
-.arranger-slot.is-filled, .arranger-tile {
-  border: 1px solid #4d3416; color: #2c1a06;
-  background:
-    radial-gradient(ellipse at 30% 0%, rgba(255, 250, 220, 0.55), transparent 60%),
-    linear-gradient(160deg, #F8DC88 0%, #DDA94B 45%, #7d5620 80%, #b38a45 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.8), inset 0 -3px 0 rgba(90, 60, 18, 0.4), 0 8px 16px -8px rgba(0, 0, 0, 0.8);
-  text-shadow: 0 1px 0 rgba(255, 238, 190, 0.7);
-}
-.arranger-slot.is-filled b { animation: ds-drop 360ms var(--ease-reveal) both; }
-.arranger-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; padding: 14px; border-radius: 10px; background: linear-gradient(180deg, #231811, #17110C); border: 1px solid var(--bronze-worn); box-shadow: inset 0 6px 18px rgba(0, 0, 0, 0.6); }
-.arranger-tile { transition: transform 200ms var(--ease-reveal), opacity 200ms; }
-.arranger-tile:hover:not(:disabled) { transform: translateY(-3px); }
-.arranger-tile.is-used { opacity: 0.18; cursor: default; transform: scale(0.92); }
-.arranger.is-wrong .arranger-slots { animation: ds-shake 480ms var(--ease-shake) both; }
-.arranger.is-wrong .arranger-slot.is-filled { box-shadow: 0 0 0 2px var(--danger-ember), 0 8px 16px -8px rgba(0, 0, 0, 0.8); }
-.arranger.is-solved .arranger-slot.is-filled { box-shadow: 0 0 0 2px #38A884, 0 0 28px rgba(248, 220, 136, 0.75); animation: ds-glow 1.2s var(--ease-reveal) both; }
-.arranger-status { margin: 0; text-align: center; color: rgba(243, 231, 206, 0.85); min-height: 1.6em; }
-.password-typed { margin-top: 10px; }
-.password-typed summary { cursor: pointer; text-align: center; color: var(--gold-ancient); font-weight: 700; }
+html.is-projector .caption-strip p { font-size: calc(clamp(26px, 2.7vw, 42px) * var(--caption-scale, 1)); }
 
 /* ---------- The finale: the scroll revealed in dawn light ---------- */
 .screen-treasure .scroll-panel {
@@ -447,5 +420,5 @@ html, body { overflow-x: hidden; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 160ms !important; }
   .desert-photo, .desert-camera, .briefing-photo, .briefing-depth, .unlock-photo, .atmosphere::after { animation: none !important; transform: none !important; }
   .particles, .briefing-motes { display: none !important; }
-  .answer-option.answer-wrong, .arranger.is-wrong .arranger-slots { animation: none !important; }
+  .answer-option.answer-wrong { animation: none !important; }
 }

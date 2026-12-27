@@ -34,7 +34,7 @@ export const ROOM_FILMS = {
   8: { film: "room-08", sweep: true },
   9: { film: "treasure" },
   10: { film: "world-10", lift: true },
-  11: { film: "world-11", lift: true },
+  11: { film: "room-11", lift: true }, // the old library: the book, and the padlock on its chain
   12: { film: "heart" },
 };
 // Behind the questions: a film that moves on with every answer, so each room changes as it is solved.
@@ -49,7 +49,7 @@ export const ROOM_WORLDS = {
   8: { film: "room-08" }, // the board fills
   9: { film: "treasure" }, // the sun moves through the treasure hall
   10: { film: "world-10" }, // another frame gets its light
-  11: { film: "world-11" }, // the book opens
+  11: { film: "world-11" }, // the book is open, and the sun fills the library
   12: { film: "heart-grow" }, // the crystal heart is put together, a little more with every answer
 };
 // Between the last answer and the key: what the opened lock brought about.

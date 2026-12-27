@@ -45,19 +45,45 @@ export function useSkipNarration(handler) {
 }
 
 // ---------------------------------------------------------------- captions
-// The narrated line at the bottom of the screen; the sentence being spoken is lit in soft gold.
-export function Captions() {
+// The narrator's words are written on a strip of old paper, one sentence at a time.
+function useCaptionLine() {
   const [caption, setCaption] = useState(null);
+  const [shown, setShown] = useState(null); // the last line stays on the paper while it fades away
   const { captions } = useDisplay();
   useEffect(() => subscribeCaption(setCaption), []);
-  if (!captions || !caption || !caption.parts.length) return null;
+  const live = Boolean(captions && caption && caption.parts.length);
+  useEffect(() => {
+    if (live) { setShown(caption); return undefined; }
+    const timer = window.setTimeout(() => setShown(null), 900);
+    return () => window.clearTimeout(timer);
+  }, [live, caption]);
+  return { live, line: live ? caption : shown };
+}
+function CaptionStrip({ line }) {
   return (
-    <div className="captions" role="status" aria-live="off" dir="rtl">
-      <p>
-        {caption.parts.map((part, i) => (
-          <span key={i} className={i === caption.index ? "is-now" : i < caption.index ? "is-past" : ""}>{part} </span>
-        ))}
+    <div className="caption-strip" dir="rtl">
+      <div className="caption-paper" aria-hidden="true" />
+      <p key={line.index}>
+        {line.parts[line.index].split(" ").map((word, i) => <span key={i} style={{ "--i": i }}>{word} </span>)}
       </p>
+    </div>
+  );
+}
+
+// Above any screen that has no place of its own for the words.
+export function Captions() {
+  const { live, line } = useCaptionLine();
+  if (!line) return null;
+  return <div className={`captions ${live ? "is-speaking" : ""}`} role="status" aria-live="off"><CaptionStrip line={line} /></div>;
+}
+
+// A place for the words inside the screen (under the chest, over the code): the strip takes the place of its children while she speaks.
+export function DeskCaption({ children }) {
+  const { live, line } = useCaptionLine();
+  return (
+    <div className={`desk-caption ${live ? "is-speaking" : ""}`}>
+      <div className="desk-caption-rest">{children}</div>
+      {line && <CaptionStrip line={line} />}
     </div>
   );
 }
@@ -76,10 +102,15 @@ export function CaptionedText({ text, className = "" }) {
   const { captions } = useDisplay();
   useEffect(() => subscribeCaption(setCaption), []);
   const parts = String(text || "").split(/(?<=[.!?…:])\s+/).filter(Boolean);
+  const before = parts.map((_, i) => parts.slice(0, i).join(" ").split(" ").filter(Boolean).length); // words before each sentence
   const now = captions && caption ? caption.parts[caption.index] : null;
   return (
     <p className={className}>
-      {parts.map((part, i) => <span key={i} className={now && sameSentence(part, now) ? "cc-now" : ""}>{part} </span>)}
+      {parts.map((part, i) => (
+        <span key={i} className={now && sameSentence(part, now) ? "cc-now" : ""}>
+          {part.split(" ").map((word, w) => <React.Fragment key={w}><span className="cw" style={{ "--w": w, "--n": before[i] + w }}><b>{word}</b></span>{" "}</React.Fragment>)}
+        </span>
+      ))}
     </p>
   );
 }

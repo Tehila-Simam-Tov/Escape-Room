@@ -1,0 +1,27 @@
+/* The way into a room (RoomEntrance.jsx): the camera flies in, and only then come the words. */
+.room-film > video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+.room-film > .enter-film { opacity: 0; transition: opacity .3s linear; }
+.room-film.is-entering > .enter-film { opacity: 1; transition: none; }
+
+.room-briefing :is(.briefing-shade, .briefing-rays, .briefing-motes, .briefing-lantern) { transition: opacity 1.8s ease; }
+.room-briefing.is-entering :is(.briefing-shade, .briefing-rays, .briefing-motes, .briefing-lantern) { opacity: 0; animation: none; }
+.room-briefing.is-entering .briefing-depth { transform: scale(1.03); }
+
+/* the black bars of a film; they draw back when the heart of the room is reached */
+.enter-bar { position: absolute; z-index: 4; inset-inline: 0; height: 8vh; background: #0d0704; pointer-events: none; transition: transform 1.6s cubic-bezier(.6, 0, .2, 1); }
+.enter-bar-top { top: 0; transform: translateY(-101%); }
+.enter-bar-bottom { bottom: 0; transform: translateY(101%); }
+.room-briefing.is-entering .enter-bar { transform: none; }
+.enter-skip { position: absolute; z-index: 5; bottom: calc(8vh + 16px); left: 22px; animation: fade-in 1s 1s both; }
+
+/* the camera arrives, and the words come forward out of the depth of the room */
+.room-briefing.has-entered .briefing-copy { animation: enter-words 1.7s cubic-bezier(.15, .75, .2, 1) both; transform-origin: 50% 0; }
+@keyframes enter-words { from { opacity: 0; transform: perspective(900px) translateZ(-520px); } to { opacity: 1; transform: none; } }
+.scene-stage:has(.room-briefing.is-entering) :is(.skip-room-button, .bonus-button) { opacity: 0; pointer-events: none; }
+:is(.skip-room-button, .bonus-button) { transition: opacity .8s ease; }
+
+@media (prefers-reduced-motion: reduce) { .room-briefing.has-entered .briefing-copy { animation: none; } }
+
+/* a button that was pressed from the keyboard answers like one that was touched */
+.is-key-pressed { animation: key-pressed .42s ease-out !important; }
+@keyframes key-pressed { 0% { scale: .94; filter: brightness(1.35); } 100% { scale: 1; filter: none; } }

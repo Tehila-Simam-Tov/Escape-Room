@@ -1,0 +1,108 @@
+/* The lettering of the rooms (RoomLetters.jsx, CaptionedText): raised gold letters that arrive differently in every room,
+   a slow light that runs along them, and narrated words that light up one after another. Slow and gentle, no flashes. */
+
+.room-letters.room-letters {
+  position: relative; perspective: 900px; background: none; color: #f6dc97; -webkit-text-fill-color: currentColor;
+  font-family: "Suez One", var(--font-display); font-weight: 400; letter-spacing: .01em; line-height: 1.2; text-shadow: none; animation: none; filter: none;
+}
+.briefing-title.room-letters { font-size: clamp(40px, 6.2vw, 92px); text-wrap: balance; }
+.case-heading .room-letters.room-letters { font-size: clamp(30px, 3.9vw, 52px); }
+.rl-word { display: inline-block; white-space: nowrap; }
+
+/* one letter: its own text is the thickness of the metal, the face above it is the polished gold */
+.rl {
+  --deep: color-mix(in srgb, var(--room-accent, #c5a672) 22%, #6b3a0c);
+  position: relative; display: inline-block; transform-origin: 50% 70%; color: var(--deep); -webkit-text-fill-color: var(--deep);
+  text-shadow: 0 .012em 0 var(--deep), 0 .024em 0 var(--deep), 0 .036em 0 #4c2706, 0 .05em 0 #351a04,
+    0 .09em .1em rgba(20, 8, 0, .85), 0 0 .3em rgba(30, 14, 2, .7), 0 0 .55em color-mix(in srgb, var(--room-accent, #ffc860) 55%, transparent);
+  animation: rl-rise 1.3s cubic-bezier(.2, .7, .2, 1) var(--at) both;
+}
+.rl::after {
+  content: attr(data-c); position: absolute; inset: 0; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+  background:
+    linear-gradient(105deg, transparent 44%, rgba(255, 255, 246, .98) 50%, transparent 56%) 130% 0 / 320% 100% no-repeat,
+    linear-gradient(178deg, #fffbe3 12%, #ffe7a0 34%, #eebb55 53%, #fff0b8 58%, #dc9a3a 78%, color-mix(in srgb, var(--room-accent, #c5a672) 45%, #b06a1c) 96%);
+  -webkit-background-clip: text; background-clip: text;
+  animation: rl-shine 8s ease-in-out calc(2.6s + var(--i) * 90ms) infinite;
+}
+@keyframes rl-shine { 0% { background-position: 130% 0, 0 0; } 24%, 100% { background-position: -30% 0, 0 0; } }
+.rl-dust { position: absolute; z-index: 2; pointer-events: none; }
+
+/* ---------- how the letters arrive ---------- */
+@keyframes rl-rise { from { opacity: 0; transform: translateY(.4em); } to { opacity: 1; transform: none; } }
+/* 1: a magnifying glass finds its focus */
+[data-letters="1"] .rl { animation-name: rl-focus; animation-duration: 1.7s; }
+@keyframes rl-focus { from { opacity: 0; filter: blur(14px); transform: scale(1.7); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* 2: written by hand in the diary, letter after letter */
+[data-letters="2"] .rl { animation-name: rl-write; }
+@keyframes rl-write { from { opacity: 0; clip-path: inset(-30% -20% -30% 120%); transform: rotate(-7deg); } 30% { opacity: 1; } to { opacity: 1; clip-path: inset(-30% -20% -30% -20%); transform: none; } }
+/* 3: blown in by the desert wind */
+[data-letters="3"] .rl { animation-name: rl-wind; animation-duration: 1.8s; }
+@keyframes rl-wind { from { opacity: 0; filter: blur(8px); transform: translate(-1.6em, .25em) skewX(28deg); } to { opacity: 1; filter: blur(0); transform: none; } }
+/* 4: turned into place like cogwheels */
+[data-letters="4"] .rl { transform-origin: 50% 50%; animation-name: rl-gear; animation-duration: 1.7s; animation-timing-function: cubic-bezier(.3, 1.25, .5, 1); }
+@keyframes rl-gear { from { opacity: 0; transform: rotate(-200deg) scale(.4); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* 5: a sound wave passes through them */
+[data-letters="5"] .rl { transform-origin: 50% 85%; animation-name: rl-wave; animation-duration: 2.2s; animation-timing-function: ease-out; }
+@keyframes rl-wave { 0% { opacity: 0; transform: scaleY(.1); } 28% { opacity: 1; transform: translateY(-.16em) scaleY(1.3); } 52% { transform: translateY(.05em) scaleY(.86); } 76% { transform: scaleY(1.07); } 100% { opacity: 1; transform: none; } }
+/* 6: turned like pages */
+[data-letters="6"] .rl { transform-origin: 100% 50%; animation-name: rl-page; animation-duration: 1.6s; }
+@keyframes rl-page { from { opacity: 0; transform: rotateY(-110deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* 7: drawn up out of the drawers of the archive */
+[data-letters="7"] .rl { animation-name: rl-drawer; animation-duration: 1.5s; }
+@keyframes rl-drawer { from { opacity: 0; clip-path: inset(-30% -20% 100% -20%); transform: translateY(1em); } 25% { opacity: 1; } to { opacity: 1; clip-path: inset(-30% -20% -30% -20%); transform: none; } }
+/* 8: turned over like the tiles of the board */
+[data-letters="8"] .rl { transform-origin: 50% 50%; animation-name: rl-tile; animation-duration: 1.5s; }
+@keyframes rl-tile { from { opacity: 0; transform: rotateX(100deg) scale(.9); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* 9: gold coins that spin and come to rest */
+[data-letters="9"] .rl { transform-origin: 50% 50%; animation-name: rl-coin; animation-duration: 2.1s; }
+@keyframes rl-coin { from { opacity: 0; transform: translateY(-1em) rotateY(540deg); } 25% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* 10: each letter gets its own light */
+[data-letters="10"] .rl { animation-name: rl-lamp; animation-duration: 2.2s; animation-timing-function: ease-in-out; }
+@keyframes rl-lamp { from { opacity: 0; filter: brightness(.3) blur(5px); } 60% { opacity: 1; filter: brightness(1.5) blur(0); } to { opacity: 1; filter: brightness(1) blur(0); } }
+/* 11: a book opens from its spine */
+[data-letters="11"] .rl { animation-name: rl-book; animation-duration: 1.9s; }
+@keyframes rl-book { from { opacity: 0; transform: rotateY(88deg) scale(.7); filter: blur(4px); } 30% { opacity: 1; } to { opacity: 1; transform: none; filter: blur(0); } }
+/* 12: a heart that beats, warm, from the middle outwards */
+[data-letters="12"] .rl { transform-origin: 50% 50%; animation-name: rl-heart; animation-duration: 2.3s; animation-timing-function: ease-in-out; }
+@keyframes rl-heart { 0% { opacity: 0; transform: scale(.3); } 38% { opacity: 1; transform: scale(1.16); } 60% { transform: scale(.96); } 80% { transform: scale(1.05); } 100% { opacity: 1; transform: none; } }
+
+/* ---------- the line above the title: two golden threads open beside it ---------- */
+.room-briefing .briefing-kicker.briefing-kicker {
+  display: flex; align-items: center; justify-content: center; gap: 16px; font-size: clamp(14px, 1.25vw, 19px); letter-spacing: .16em;
+  color: #ffeab8 !important; -webkit-text-fill-color: #ffeab8; text-shadow: 0 1px 3px #241003, 0 0 12px #241003;
+}
+.briefing-kicker::before, .briefing-kicker::after {
+  content: ""; width: clamp(34px, 7vw, 110px); height: 2px; border-radius: 2px; transform-origin: 0 50%;
+  background: linear-gradient(90deg, #ffe7a0, var(--room-accent, #c9a35c), transparent); animation: rl-thread 1.8s .5s cubic-bezier(.2, .7, .2, 1) both;
+}
+.briefing-kicker::before { transform-origin: 100% 50%; background: linear-gradient(270deg, #ffe7a0, var(--room-accent, #c9a35c), transparent); }
+@keyframes rl-thread { from { transform: scaleX(0); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ---------- the narrated words: each appears softly, and lights up as it is read ---------- */
+.room-briefing .briefing-text { animation: none; font-size: clamp(18px, 1.75vw, 27px); font-weight: 700; line-height: 1.7; max-width: 860px; }
+.room-briefing .briefing-text .cw { display: inline-block; animation: cw-in 1s ease-out calc(1.4s + var(--n) * 32ms) both; }
+@keyframes cw-in { from { opacity: 0; filter: blur(6px); translate: 0 .5em; } to { opacity: 1; filter: blur(0); translate: 0 0; } }
+.cw b { font-weight: inherit; }
+.room-briefing .briefing-text .cw b { display: inline-block; }
+.room-briefing .briefing-text .cc-now .cw b { animation: cw-lit 1.5s ease-out calc(var(--w) * 300ms) both; }
+@keyframes cw-lit {
+  from { color: #f1e6cf; transform: none; }
+  40% { color: #fffbe0; transform: translateY(-.1em); text-shadow: 0 1px 3px rgba(20, 10, 2, .95), 0 0 .8em #ffc04a, 0 0 .3em rgba(255, 220, 130, .9); }
+  to { color: #ffd97a; transform: none; text-shadow: 0 1px 3px rgba(20, 10, 2, .95), 0 0 .7em rgba(255, 184, 70, .6); }
+}
+
+/* ---------- during the questions ---------- */
+.scene-stage[data-screen="room"] .case-heading .eyebrow.eyebrow { color: #ffeab8 !important; font-size: clamp(13px, 1vw, 16px); opacity: 1; }
+.scene-stage .section-banner.section-banner { background: rgba(52, 28, 10, .78); }
+.scene-stage .section-banner.section-banner span { color: #ffeab8; font-size: 13px; text-shadow: 0 1px 3px #241003; }
+.scene-stage .section-banner.section-banner strong { font-family: "Suez One", var(--font-display); font-weight: 400; color: #ffe9ae; text-shadow: 0 .03em 0 #7a4410, 0 .06em 0 #4c2706, 0 .1em .16em rgba(20, 8, 0, .85), 0 0 .7em rgba(255, 192, 84, .55); }
+/* every question is written from right to left */
+.scene-stage .question-panel h2 { animation: rl-ink 1.5s cubic-bezier(.35, .3, .3, 1) both; }
+@keyframes rl-ink { from { opacity: .2; clip-path: inset(-20% -5% -20% 105%); } 30% { opacity: 1; } to { opacity: 1; clip-path: inset(-20% -5% -20% -5%); } }
+
+@media (max-height: 520px) { .briefing-title.room-letters { font-size: clamp(30px, 5vw, 48px); } }
+@media (prefers-reduced-motion: reduce) {
+  .room-letters .rl, .rl::after, .scene-stage .question-panel h2, .briefing-kicker::before, .briefing-kicker::after, .room-briefing .briefing-text .cw { animation: none !important; }
+  .room-briefing .briefing-text .cc-now .cw b { animation: none; color: #ffd97a; }
+}

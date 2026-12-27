@@ -18,8 +18,15 @@ import { loadOverrides } from "./overrides.js";
 import { ChestFinaleGrand } from "./world/finale-grand/ChestFinaleGrand.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { CaseRecord } from "./world/CaseRecord.jsx";
+import { LetterBoard, Shot } from "./world/Station.jsx";
+import { LogInk } from "./world/LogInk.jsx";
+import { RoomLetters } from "./world/RoomLetters.jsx";
+import { RoomFilm, hasEntrance, preloadEntrance } from "./world/RoomEntrance.jsx";
+import { TeamRoster } from "./world/TeamRoster.jsx";
+import { CodeGuess } from "./world/CodeGuess.jsx";
+import { useKeyboard } from "./world/keyboard.js";
 import { Film, FilmInterlude, filmStill, SCENES, ROOM_FILMS, OPEN_FILMS, LiveFilm, useReportProgress } from "./world/Film.jsx";
-import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
+import { GameMasterDrawer, Captions, CaptionedText, DeskCaption, useSkipNarration } from "./GameMaster.jsx";
 import { BonusButton } from "./BonusQuestions.jsx";
 import { bonusPool } from "./bonusQuestions.js";
 import "./styles.css";
@@ -38,7 +45,6 @@ const SECRET = "האהבה היא אוצר";
 // Every picture comes from the central MEDIA_MANIFEST (src/media-manifest.js).
 const EVIDENCE_IMAGES = Array.from({ length: 12 }, (_, i) => MEDIA_MANIFEST.rooms[i + 1].src);
 const ROOM_FALLBACK = (id) => MEDIA_MANIFEST.rooms[id]?.fallbackGradient || "#16100B";
-const stationImage = MEDIA_MANIFEST.hub.src;
 // Narration texts the game master replaced (read once when the app loads).
 const NARRATION_OVERRIDES = loadOverrides().narration;
 
@@ -690,61 +696,6 @@ function Prologue({ part = "cave", onDone, onSkip }) {
   );
 }
 
-// The expedition roster: an old parchment ledger. Each of the twelve rooms gets the name of the team
-// that will investigate it, written once here, so no one has to type at the door of a room.
-function TeamRoster({ teams, setTeams, onBack, onSubmit }) {
-  const filled = LOCKS.filter((lock) => (teams[lock.id] || "").trim()).length;
-  const set = (id, value) => setTeams((current) => ({ ...current, [id]: value.slice(0, 28) }));
-  const copyDown = () => {
-    let last = "";
-    setTeams((current) => Object.fromEntries(LOCKS.map((lock) => {
-      const v = (current[lock.id] || "").trim();
-      if (v) last = v;
-      return [lock.id, v || last];
-    })));
-    sound.play("write");
-  };
-  return (
-    <main className="screen screen-roster" dir="rtl" tabIndex="-1">
-      <form className="roster-scroll" onSubmit={onSubmit}>
-        <div className="roster-rod roster-rod-top" aria-hidden="true"><i /><i /></div>
-        <div className="roster-sheet">
-          <p className="roster-kicker">יומן המשלחת · מדבר יהודה</p>
-          <h1 className="roster-title">מגילת הצוותות</h1>
-          <p className="roster-lead">שנים עשר חדרים, שנים עשר מנעולים. רשמו מי תחקור כל חדר — והשם יחכה לצוות על דלת החדר.</p>
-          <div className="roster-seal" aria-hidden="true"><span>✦</span></div>
-          <ol className="roster-list">
-            {LOCKS.map((lock, i) => (
-              <li key={lock.id} className={`roster-row ${(teams[lock.id] || "").trim() ? "is-signed" : ""}`} style={{ animationDelay: `${300 + i * 70}ms` }}>
-                <span className="roster-num">{String(lock.id).padStart(2, "0")}</span>
-                <span className="roster-room"><b>{lock.virtue}</b><small>{lock.title}</small></span>
-                <input
-                  value={teams[lock.id] || ""}
-                  onChange={(event) => set(lock.id, event.target.value)}
-                  maxLength={28}
-                  autoComplete="off"
-                  placeholder="שם הצוות"
-                  aria-label={`שם הצוות שתחקור את חדר ${lock.id}: ${lock.virtue}`}
-                />
-              </li>
-            ))}
-          </ol>
-          <div className="roster-foot">
-            <span className="roster-count">{filled} מתוך 12 חדרים נרשמו</span>
-            <button type="button" className="ghost-button roster-copy" onClick={copyDown} title="חדר ריק יקבל את שם הצוות שמעליו">↓ מילוי חדרים ריקים</button>
-          </div>
-          <div className="roster-actions">
-            <button type="submit" className="primary-button">יוצאות אל המדבר <span aria-hidden="true">←</span></button>
-            <button type="button" className="ghost-button" onClick={onBack}>חזרה</button>
-          </div>
-          <p className="roster-note">אפשר להשאיר שורה ריקה, ולתקן שמות גם אחר כך ביומן החקירה.</p>
-        </div>
-        <div className="roster-rod roster-rod-bottom" aria-hidden="true"><i /><i /></div>
-      </form>
-    </main>
-  );
-}
-
 // At the door of a room: a brass plate hanging on two chains, the team's name engraved in gold.
 function TeamCrest({ name, lockId }) {
   if (!name) return null;
@@ -765,8 +716,7 @@ function Opening({ onStart, savedTeams = {} }) {
   const [stage, setStage] = useState("prologue");
   const [teams, setTeams] = useState(() => Object.fromEntries(LOCKS.map((lock) => [lock.id, savedTeams[lock.id] || ""])));
 
-  const submit = (event) => {
-    event.preventDefault();
+  const submit = () => {
     stopNarration();
     sound.play("unlock");
     const clean = Object.fromEntries(LOCKS.map((lock) => [lock.id, (teams[lock.id] || "").trim().slice(0, 28)]));
@@ -794,7 +744,7 @@ function Opening({ onStart, savedTeams = {} }) {
     <Prologue key="chest" part="chest" onDone={() => setStage("title")} onSkip={() => setStage("title")} />
   );
   if (stage === "gate") return <Gate withSound onEnter={() => { sound.init(); sound.setMood("desert"); setStage("chest"); }} />;
-  if (stage === "roster") return <TeamRoster teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
+  if (stage === "roster") return <TeamRoster locks={LOCKS} teams={teams} setTeams={setTeams} onBack={() => setStage("title")} onSubmit={submit} />;
 
   return (
     <main className="screen screen-intro" dir="rtl" tabIndex="-1">
@@ -852,43 +802,6 @@ function ProgressBoard({ completed }) {
         </div>
       ))}
     </div>
-  );
-}
-
-// The letter board on the station: a printer's type case in a heavy wooden frame.
-// Its twelve carved places are grouped like the words of the secret sentence, so the shape of the
-// sentence shows before its letters do. Every letter found is a brass type block that drops into place.
-const SECRET_WORDS = SECRET.split(" ").map((w) => w.length);
-function TypeCase({ completed }) {
-  const found = Object.keys(completed).length;
-  let n = 0;
-  const groups = SECRET_WORDS.map((len) => Array.from({ length: len }, () => { n += 1; return LOCKS[n - 1]; }));
-  let order = 0;
-  return (
-    <section className="typecase" aria-labelledby="typecase-title">
-      <div className="tc-plate">
-        <i aria-hidden="true" /><h2 id="typecase-title">לוח האותיות</h2><i aria-hidden="true" />
-      </div>
-      <div className="tc-tray" role="list" aria-label="לוח האותיות שנאספו">
-        {groups.map((word, w) => (
-          <div className="tc-word" key={w}>
-            {word.map((lock) => {
-              const letter = completed[lock.id];
-              const delay = letter ? 250 + (order += 1) * 110 : 0;
-              return (
-                <div role="listitem" key={lock.id} className={`tc-slot ${letter ? "has-letter" : ""}`} aria-label={letter ? `מנעול ${lock.id}: ${letter}` : `מנעול ${lock.id}: טרם נחשפה אות`}>
-                  {letter ? <span className="tc-sort" style={{ animationDelay: `${delay}ms` }}><b>{letter}</b></span> : <span className="tc-empty" aria-hidden="true">?</span>}
-                  <small>{String(lock.id).padStart(2, "0")}</small>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <p className="tc-caption">
-        {found === 12 ? "כל 12 האותיות במקומן. המשפט הסודי שלם." : `${found} מתוך 12 אותיות במקומן · המשפט הסודי מתגלה אות אחר אות`}
-      </p>
-    </section>
   );
 }
 
@@ -976,9 +889,8 @@ function CaseNotebook({ state, completedCount, onOpenLock, onTeamName, onStamped
   );
   return (
     <section className="case-notebook" aria-labelledby="log-title">
+      <LogInk />
       <span className="nb-ribbon" aria-hidden="true" />
-      <span className="nb-ribbon is-green" aria-hidden="true" />
-      <span className="nb-ribbon is-blue" aria-hidden="true" />
       <div className="nb-spread">
         <div className="nb-page is-right">
           <header className="nb-head">
@@ -1018,16 +930,19 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
   return (
     <main className="screen screen-map screen-station" dir="rtl" id="main-content" tabIndex="-1">
       <ArchiveHeader name={state.name} completedCount={completedCount} />
-      <section className="station-chest" aria-label="התיבה">
+      <Shot className="shot-chest" aria-label="התיבה">
         <ChestBoard
           completed={state.completed}
           current={nextLock?.id ?? null}
           names={names}
           onLock={onOpenLock}
         />
-        <p className="station-status">
-          {completedCount === 12 ? "כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה." : `נפתחו ${completedCount} מנעולים. ${12 - completedCount} עדיין נעולים.`}
-        </p>
+        <div className="shot-words">
+        <DeskCaption>
+          <p className="station-status">
+            {completedCount === 12 ? "כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה." : `נפתחו ${completedCount} מנעולים. ${12 - completedCount} עדיין נעולים.`}
+          </p>
+        </DeskCaption>
         {completedCount === 12 ? (
           <button className="primary-button" onClick={onEnterFinal}>פותחים את התיבה <span aria-hidden="true">←</span></button>
         ) : nextLock && (
@@ -1035,16 +950,20 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
             החקירה הבאה: {nextLock.title} <span aria-hidden="true">←</span>
           </button>
         )}
-      </section>
-      <section className="station-desk">
-        <TypeCase completed={state.completed} />
+        </div>
+      </Shot>
+      <LetterBoard locks={LOCKS} completed={state.completed} />
+      <Shot className="shot-log">
         <CaseNotebook state={state} completedCount={completedCount} onOpenLock={onOpenLock} onTeamName={onTeamName} onStamped={onStamped} />
-      </section>
-      <JourneyAlbum locks={LOCKS} completed={state.completed} photos={EVIDENCE_IMAGES} current={nextLock?.id ?? null} onOpen={onOpenLock} />
-      <footer className="screen-footer">
-        <span>המסע נשמר במכשיר הזה בלבד</span>
-        <button type="button" className="text-button reset-progress-button" onClick={onReset}>איפוס ההתקדמות</button>
-      </footer>
+        <span className="log-sun" aria-hidden="true" />
+      </Shot>
+      <Shot className="shot-album">
+        <JourneyAlbum locks={LOCKS} completed={state.completed} photos={EVIDENCE_IMAGES} current={nextLock?.id ?? null} onOpen={onOpenLock} />
+        <footer className="screen-footer">
+          <span>המסע נשמר במכשיר הזה בלבד</span>
+          <button type="button" className="text-button reset-progress-button" onClick={onReset}>איפוס ההתקדמות</button>
+        </footer>
+      </Shot>
     </main>
   );
 }
@@ -1056,8 +975,11 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
 // The sound each room makes as it appears (archive pages, the mechanism, the recorder...).
 const ROOM_SOUNDS = { 1: "focus", 2: "page", 3: "glint", 4: "mechanism", 5: "static", 6: "page", 7: "page", 8: "write", 9: "coin", 10: "glint", 11: "page", 12: "swell" };
 
-function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, section = false, sfx, onDone }) {
-  const [phase, setPhase] = useState("speaking");
+function RoomBriefing({ room, kicker, title, text, narration, photo, film, fallback, section = false, sfx, onDone }) {
+  // The first time a room is opened the camera flies into it (RoomEntrance), and only then come the words and the voice.
+  const [phase, setPhase] = useState(() => (!section && hasEntrance(room) ? "entering" : "speaking"));
+  const entering = phase === "entering";
+  const [flew] = useState(entering);
   const team = useContext(RoomTeam);
   const typing = useRef(false);
   const done = useRef(false);
@@ -1074,9 +996,10 @@ function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, s
   useSkipNarration(finish);
 
   useEffect(() => {
+    if (entering) return undefined;
     let alive = true;
     const timers = [];
-    if (sfx) timers.push(window.setTimeout(() => sound.play(sfx), 250));
+    if (sfx && !flew) timers.push(window.setTimeout(() => sound.play(sfx), 250));
     timers.push(window.setTimeout(() => {
       narrate(narration || text).then((ok) => {
         if (!alive || done.current) return;
@@ -1084,11 +1007,11 @@ function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, s
         else if (ok) setPhase("silent");
         else setPhase("silent");
       });
-    }, section ? 300 : 900));
+    }, section ? 300 : flew ? 1500 : 900));
     // Safety net: never keep the room closed if the audio hangs.
     timers.push(window.setTimeout(() => alive && !done.current && setPhase("silent"), 12000 + (narration || text).length * 110));
     return () => { alive = false; timers.forEach(window.clearTimeout); stopNarration(); };
-  }, []);
+  }, [entering]);
 
   // A lantern in the hand: the light follows the pointer and the room shifts gently, as if seen through a doorway.
   const roomRef = useRef(null);
@@ -1105,17 +1028,19 @@ function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, s
   };
 
   return (
-    <div ref={roomRef} onPointerMove={onMove} className={`room-briefing ${section ? "is-section" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
+    <div ref={roomRef} onPointerMove={onMove} className={`room-briefing ${section ? "is-section" : ""} ${entering ? "is-entering" : flew ? "has-entered" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
       <div className="briefing-depth" aria-hidden="true">{film
-        ? <Film scene={film} />
+        ? <RoomFilm room={room} entering={flew ? entering : undefined} onEntered={() => setPhase("speaking")} />
         : <div className="briefing-photo" style={{ backgroundImage: backdrop(photo, fallback || "linear-gradient(#16100B, #090705)") }} />}</div>
       <div className="briefing-shade" aria-hidden="true" />
       <div className="briefing-rays" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="briefing-motes" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%`, animationDelay: `${-(i * 1.7) % 14}s`, animationDuration: `${11 + (i % 7) * 2}s` }} />)}</div>
       <div className="briefing-lantern" aria-hidden="true" />
-      <div className="briefing-copy">
+      {flew && <><div className="enter-bar enter-bar-top" aria-hidden="true" /><div className="enter-bar enter-bar-bottom" aria-hidden="true" /></>}
+      {entering && <button type="button" className="ghost-button enter-skip" onClick={() => setPhase("speaking")}>דלג <span aria-hidden="true">←</span></button>}
+      {!entering && <div className="briefing-copy">
         <p className="briefing-kicker">{kicker}</p>
-        <h1 className="briefing-title">{title}</h1>
+        <RoomLetters room={room} text={title} className="briefing-title" dust />
         <div className="briefing-rule" aria-hidden="true" />
         <CaptionedText className="briefing-text" text={text} />
         {team && !section && <TeamCrest name={team.value.trim()} lockId={team.lockId} />}
@@ -1132,7 +1057,7 @@ function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, s
             </button>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -1143,6 +1068,7 @@ function RoomScreen({ state, lock, onMap, onAnswer }) {
   if (!briefed) {
     return (
       <RoomBriefing
+        room={lock.id}
         kicker={`חדר ${String(lock.id).padStart(2, "0")} · ${lock.virtue}`}
         title={lock.title}
         text={roomBriefingText(lock)}
@@ -1159,11 +1085,11 @@ function RoomScreen({ state, lock, onMap, onAnswer }) {
 }
 
 // The room title during the activity: no story text next to the questions.
-function CaseTitle({ eyebrow, title }) {
+function CaseTitle({ room, eyebrow, title }) {
   return (
     <section className="case-heading is-compact">
       <p className="eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
+      <RoomLetters room={room} text={title} />
     </section>
   );
 }
@@ -1214,7 +1140,7 @@ function MatchingChallenge({ state, lock, onMap, onComplete }) {
     <main className="screen screen-investigation screen-matching" dir="rtl" id="main-content" tabIndex="-1" style={roomBackground(lock.id)}>
       <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
       <button className="back-link" type="button" onClick={onMap}><span aria-hidden="true">→</span> לוח התיבה</button>
-      <CaseTitle eyebrow={`תיק התאמות • מנעול 07 מתוך 12`} title={lock.title} />
+      <CaseTitle room={lock.id} eyebrow={`תיק התאמות • מנעול 07 מתוך 12`} title={lock.title} />
       <section className="matching-panel">
         <div className="matching-heading">
           <div><p className="question-label">חיבור בין דמות למעשה</p><h2>מי עשתה את החסד הזה?</h2></div>
@@ -1322,7 +1248,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         onComplete={() => onAnswer(lock.id, null)}
         header={<ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />}
         heading={(
-          <CaseTitle eyebrow={`התראת אבטחה • מנעול 04 מתוך 12`} title={lock.title} />
+          <CaseTitle room={lock.id} eyebrow={`התראת אבטחה • מנעול 04 מתוך 12`} title={lock.title} />
         )}
       />
     );
@@ -1338,7 +1264,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         onComplete={onAnswer}
         header={<ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />}
         heading={(
-          <CaseTitle eyebrow={`תיק חקירה 008 • מנעול 8 מתוך 12`} title={lock.title} />
+          <CaseTitle room={lock.id} eyebrow={`תיק חקירה 008 • מנעול 8 מתוך 12`} title={lock.title} />
         )}
       />
     );
@@ -1362,6 +1288,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
     return (
       <RoomBriefing
         key={`section-${questionIndex}`}
+        room={lock.id}
         section
         kicker={`חדר ${String(lock.id).padStart(2, "0")} · פעילות חדשה`}
         title={question.sectionTitle || lock.title}
@@ -1378,7 +1305,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
     <main className="screen screen-investigation" dir="rtl" id="main-content" tabIndex="-1" style={roomBackground(lock.id)}>
       <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
       <button className="back-link" type="button" onClick={onMap}><span aria-hidden="true">→</span> לוח התיבה</button>
-      <CaseTitle eyebrow={`תיק חקירה ${String(lock.id).padStart(3, "0")} • מנעול ${lock.id} מתוך 12`} title={lock.title} />
+      <CaseTitle room={lock.id} eyebrow={`תיק חקירה ${String(lock.id).padStart(3, "0")} • מנעול ${lock.id} מתוך 12`} title={lock.title} />
       {hasStage && newSection && <div className="section-banner" key={`sec-${section}`}><span>פעילות</span><strong>{question.sectionTitle}</strong></div>}
       <div className={`investigation-layout ${hasStage ? "has-stage" : ""}`}>
         {hasStage && (question.oral
@@ -1423,7 +1350,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
               {question.words.map((word, i) => <span key={word} style={{ "--i": i }}>{word}{selected !== null && isCorrect ? <b> {question.options[question.answer]}</b> : null}</span>)}
             </div>
           )}
-          <h2 id="question-title">{question.prompt}</h2>
+          <h2 id="question-title" key={questionIndex}>{question.prompt}</h2>
           {question.banner && <p className="parchment-banner listening-banner">{question.banner}</p>}
           {question.oral && <p className="oral-note">{question.media?.type === "trio" ? "מנחשות בקול מי בתמונות, ואז לוחצות על „גלו מי השלישייה”." : "אומרות בקול שתי אפשרויות, ואז לוחצות על „גלו את הפתרון”."}</p>}
           {LISTEN_FIRST.includes(question.media?.type) && !heard && <p className="oral-note">לחצו על „השמעה” והקשיבו. אפשרויות התשובה יופיעו אחרי ההשמעה.</p>}
@@ -1553,142 +1480,6 @@ function Portal({ portal }) {
   return <div className="portal-fade" aria-hidden="true" />;
 }
 
-// The final code: the twelve brass letters are laid out of order; tap (or drag) each one into its place
-// to build the sentence. Typing the code is still possible, under "להקליד את הקוד".
-const TILE_ORDER = [7, 2, 10, 0, 5, 11, 3, 8, 1, 9, 4, 6];
-const SECRET_PLAIN = SECRET.normalize("NFC").replace(/\s/g, "");
-
-function LetterArranger({ letters, onSolved }) {
-  const [slots, setSlots] = useState(() => Array(letters.length).fill(null));
-  const [status, setStatus] = useState("");
-  const [drag, setDrag] = useState(null);
-  const used = new Set(slots.filter((v) => v !== null));
-  const word = slots.map((v) => (v === null ? "" : letters[v])).join("");
-
-  useEffect(() => {
-    if (slots.some((v) => v === null)) { setStatus(""); return undefined; }
-    if (word === SECRET_PLAIN) {
-      setStatus("solved");
-      sound.play("lockChord");
-      const t = window.setTimeout(onSolved, 1300);
-      return () => window.clearTimeout(t);
-    }
-    setStatus("wrong");
-    sound.play("wrong");
-    return undefined;
-  }, [slots]);
-
-  const place = (tile, at = null) => {
-    if (status === "solved") return;
-    setSlots((current) => {
-      const next = current.map((v) => (v === tile ? null : v));
-      const target = at ?? next.findIndex((v) => v === null);
-      if (target < 0) return current;
-      next[target] = tile;
-      return next;
-    });
-    sound.play("click");
-  };
-  const lift = (at) => {
-    if (status === "solved" || slots[at] === null) return;
-    setSlots((current) => current.map((v, i) => (i === at ? null : v)));
-  };
-
-  let n = -1;
-  return (
-    <div className={`arranger is-${status || "building"}`}>
-      <div className="arranger-slots" aria-label="המשפט הסודי">
-        {SECRET_WORDS.map((len, w) => (
-          <div className="arranger-word" key={w}>
-            {Array.from({ length: len }, () => {
-              n += 1;
-              const at = n;
-              const tile = slots[at];
-              return (
-                <button
-                  type="button"
-                  key={at}
-                  className={`arranger-slot ${tile !== null ? "is-filled" : ""}`}
-                  onClick={() => lift(at)}
-                  onDragOver={(event) => event.preventDefault()}
-                  onDrop={(event) => { event.preventDefault(); if (drag !== null) place(drag, at); setDrag(null); }}
-                  aria-label={tile !== null ? `מקום ${at + 1}: ${letters[tile]}. לחיצה מחזירה את האות` : `מקום ${at + 1}: ריק`}
-                >
-                  {tile !== null ? <b>{letters[tile]}</b> : <i aria-hidden="true" />}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="arranger-tray" aria-label="האותיות שנאספו">
-        {TILE_ORDER.filter((i) => i < letters.length).map((tile) => (
-          <button
-            type="button"
-            key={tile}
-            className={`arranger-tile ${used.has(tile) ? "is-used" : ""}`}
-            disabled={used.has(tile) || status === "solved"}
-            draggable={!used.has(tile)}
-            onDragStart={() => setDrag(tile)}
-            onDragEnd={() => setDrag(null)}
-            onClick={() => place(tile)}
-            aria-label={`האות ${letters[tile]}`}
-          >
-            <b>{letters[tile]}</b>
-          </button>
-        ))}
-      </div>
-      <p className="arranger-status" role="status" aria-live="polite">
-        {status === "solved" ? "המשפט שלם. התיבה נפתחת…" : status === "wrong" ? "האותיות לא מסתדרות למשפט. לחצו על אות כדי להחזיר אותה, ונסו סדר אחר." : "לחצו על אות (או גררו אותה) כדי להניח אותה במקום הבא."}
-      </p>
-      {slots.some((v) => v !== null) && status !== "solved" && (
-        <button type="button" className="ghost-button arranger-clear" onClick={() => setSlots(Array(letters.length).fill(null))}>↺ מתחילות מחדש</button>
-      )}
-    </div>
-  );
-}
-
-function PasswordScreen({ state, onBack, onOpenChest }) {
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const letters = LOCKS.map((lock) => state.completed[lock.id] || lock.letter);
-
-  const submit = (event) => {
-    event.preventDefault();
-    const normalized = password.normalize("NFC").replace(/\s/g, "");
-    if (normalized === SECRET_PLAIN) {
-      setError("");
-      onOpenChest();
-      return;
-    }
-    setError("הקוד לא פתח את התיבה. בדקו את הרצף שהרכבתם ונסו שוב.");
-  };
-
-  return (
-    <main className="screen screen-password" dir="rtl" id="main-content" tabIndex="-1">
-      <ArchiveHeader name={state.name} completedCount={Object.keys(state.completed).length} />
-      <button className="back-link" type="button" onClick={onBack}><span aria-hidden="true">→</span> לוח התיבה</button>
-      <section className="password-panel">
-        <div className="password-seal" aria-hidden="true">⚿</div>
-        <p className="eyebrow">כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה.</p>
-        <h1>מהו הקוד לתיבה?</h1>
-        <p className="password-copy">כל שנים עשר המנעולים זוהרים. סדרו את 12 האותיות שאספתן למשפט אחד — שלוש מילים — והתיבה תיפתח.</p>
-        <LetterArranger letters={letters} onSolved={onOpenChest} />
-        <details className="password-typed">
-          <summary>להקליד את הקוד</summary>
-          <form className="password-form" onSubmit={submit}>
-            <label htmlFor="treasure-password">הקוד הסודי</label>
-            <input id="treasure-password" value={password} onChange={(event) => { setPassword(event.target.value); setError(""); }} autoComplete="off" autoCapitalize="off" spellCheck="false" aria-describedby={error ? "password-error" : undefined} placeholder="אפשר להקליד גם עם רווחים" />
-            {error && <p className="password-error" id="password-error" role="alert">{error}</p>}
-            <button type="submit" className="primary-button">מנסים לפתוח <span aria-hidden="true">←</span></button>
-          </form>
-        </details>
-        <p className="password-footnote">ניסיון שגוי לא מוחק את המידע שנאסף.</p>
-      </section>
-    </main>
-  );
-}
-
 // The chest intro (before room 1) is said once per visit to the page.
 let chestIntroSaid = false;
 
@@ -1724,6 +1515,15 @@ function App() {
     document.addEventListener("error", onError, true);
     return () => document.removeEventListener("error", onError, true);
   }, []);
+
+  useKeyboard();
+  // The flight into the next room is loaded while the story is still elsewhere.
+  useEffect(() => {
+    if (state.screen === "room") return undefined;
+    const next = LOCKS.find((lock) => !state.completed[lock.id]);
+    const timer = window.setTimeout(() => preloadEntrance(next?.id), 2500);
+    return () => window.clearTimeout(timer);
+  }, [state.screen, state.completed]);
 
   // Audio needs a user gesture: wake the engine on the first touch anywhere.
   useEffect(() => {
@@ -1847,15 +1647,14 @@ function App() {
       screen: "room",
     };
   });
-  // From the last room straight to the finale: every lock is opened with its letter and the chest opens.
+  // From the last room straight on: every lock is opened with its letter, and the letters are guessed before the chest opens.
   const skipToFinale = () => {
     stopNarration();
     setState((current) => ({
       ...current,
       completed: { ...Object.fromEntries(LOCKS.map((lock) => [lock.id, lock.letter])), ...current.completed },
       unlockedThrough: LOCKS.length,
-      screen: "treasure",
-      chestOpened: true,
+      screen: "password",
     }));
   };
   const answerQuestion = (id, index) => {
@@ -1931,13 +1730,13 @@ function App() {
     if ((state.screen === "room" || state.screen === "reveal") && activeLock) {
       if (state.screen === "reveal") return { variant: "reveal", photo: EVIDENCE_IMAGES[activeLock.id - 1], tone: "golden", particles: "gold" };
     }
-    if (state.screen === "record") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
+    if (state.screen === "record") return { variant: "room", tone: "study", particles: "dust" };
     if (state.screen === "room" && activeLock) {
       return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], film: <LiveFilm room={activeLock.id} />, tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
-    if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, film: <Film scene={SCENES.wakes} />, tone: "golden", particles: "gold" };
-    if (state.screen === "map") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
+    if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
+    if (state.screen === "map") return { variant: "room", tone: "study", particles: "dust" };
     return { variant: "desert", photo: filmStill("still-desert"), tone: "golden", particles: "dust" };
   })();
   const sceneKey = `${state.screen}-${state.screen === "room" ? state.activeLockId : ""}`;
@@ -1971,7 +1770,7 @@ function App() {
   );
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onRecord={toRecord} />);
   if (state.screen === "record" && activeLock) return withStorageNotice(<CaseRecordScreen lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onShown={(id) => markStamped([id])} />);
-  if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
+  if (state.screen === "password") return withStorageNotice(<CodeGuess locks={LOCKS} letters={LOCKS.map((lock) => lock.letter)} words={SECRET.split(" ").map((word) => word.length)} onBack={backToMap} onSolved={openTreasure} />);
   if (state.screen === "treasure") return withStorageNotice(<ChestFinaleGrand locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} onStamped={markStamped} />);
 }
