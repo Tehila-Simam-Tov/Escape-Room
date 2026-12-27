@@ -22,7 +22,7 @@ export const SCENES = {
   wakes: { film: "chest-wakes", sand: true },
   ending: { still: "still-ending", sand: true, glow: [50, 17, 30] },
 };
-// Behind the opening of a room. Room 12 shows only the chest: what is inside it stays a secret until the end.
+// Behind the opening of a room. The treasure hall and the hearts of light are made by scripts/make-heart-and-treasure.py.
 export const ROOM_FILMS = {
   1: { film: "room-01", lift: true },
   2: { film: "world-02", lift: true, sand: true },
@@ -32,10 +32,10 @@ export const ROOM_FILMS = {
   6: { film: "world-06", lift: true },
   7: { film: "room-07", lift: true, glow: [42, 60, 18] },
   8: { film: "room-08", sweep: true },
-  9: { film: "world-09", lift: true, sand: true },
+  9: { film: "treasure" },
   10: { film: "world-10", lift: true },
   11: { film: "world-11", lift: true },
-  12: { film: "chest-locks", sand: true },
+  12: { film: "heart" },
 };
 // Behind the questions: a film that moves on with every answer, so each room changes as it is solved.
 export const ROOM_WORLDS = {
@@ -47,10 +47,10 @@ export const ROOM_WORLDS = {
   6: { film: "world-06", sweep: true }, // the page turns
   7: { film: "room-07" }, // deeper into the archive
   8: { film: "room-08" }, // the board fills
-  9: { film: "world-09", sand: true }, // the wind passes over the coins
+  9: { film: "treasure" }, // the sun moves through the treasure hall
   10: { film: "world-10" }, // another frame gets its light
   11: { film: "world-11" }, // the book opens
-  12: { film: "chest-wakes", sand: true }, // the locks light up
+  12: { film: "heart-grow" }, // the heart is drawn in light, a little more with every answer
 };
 // Between the last answer and the key: what the opened lock brought about.
 export const OPEN_FILMS = {
@@ -64,7 +64,7 @@ export const OPEN_FILMS = {
   8: { film: "open-08", sand: true, glow: [31, 38, 26], ms: 5600 },
   9: { still: "still-coins", sand: true, sweep: true, ms: 5600 },
   11: { film: "open-11", ms: 6200 },
-  12: { film: "chest-wakes", sand: true, ms: 7400 }, // the twelve locks light up
+  12: { film: "heart-open", ms: 7600 }, // the heart fills the sky
 };
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;

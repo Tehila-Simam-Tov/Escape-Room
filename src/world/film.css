@@ -117,3 +117,8 @@
 .chest-board-photo .film-sand, .chest-board-photo .film-sweep { opacity: calc(.45 + var(--keys, 0) * .55); }
 .chest-board-sun { scale: calc(1 + var(--keys, 0) * .45); }
 @media (prefers-reduced-motion: reduce) { .live-motes { display: none; } }
+
+/* the treasure hall: the gold is seen behind the words too */
+.scene-stage[data-room="9"] .room-briefing:has(.film) .briefing-shade { background: linear-gradient(0deg, rgba(52, 30, 10, .56) 0%, rgba(52, 30, 10, .34) 40%, rgba(52, 30, 10, 0) 66%) !important; }
+.scene-stage[data-room="9"] .room-briefing:has(.film) .briefing-copy { background: radial-gradient(closest-side, rgba(38, 20, 5, .7), rgba(38, 20, 5, .52) 60%, transparent); }
+.scene-stage:is([data-room="9"], [data-room="12"]) .room-briefing:has(.film) .briefing-kicker { color: #fff0c4; -webkit-text-fill-color: #fff0c4; text-shadow: 0 1px 3px #241003, 0 0 12px #241003; }

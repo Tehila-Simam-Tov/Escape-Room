@@ -37,7 +37,6 @@ FILMS = {
     "world-01": ("b2446614", [(0, 2.9)], 2.6),           # the magnifying glass lights up the lock
     "world-02": ("655731ae", [(3.15, 3.8)], 7),          # the diary on the chest, a thread of light to the locks
     "world-06": ("dd7fbf8a", [(0, 1.5)], 4),             # the great book in the old library, the desert in the windows
-    "world-09": ("464de2e1", [(0, 0.5)], 9),             # the chest among the coins
     "world-10": ("b54fa567", [(3.1, 7.95)], 1.5),        # one frame after another gets its own light
     "world-11": ("2ba3fa47", [(0.7, 2.25)], 4),           # the locked book opens
     "open-01": ("b2446614", [(3.5, 4.45)], 4.5),            # the lock opens
@@ -49,7 +48,7 @@ FILMS = {
 BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-03": 1.12, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "world-11": 1.45, "open-11": 1.3, "open-04": 1.45, "open-05": 1.45,
           "chest-found": 1.12, "chest-locks": 1.12, "chest-wakes": 1.15, "chest-plate": 1.12, "opening-rocks": 1.15, "world-02": 1.12}
 # Part of the frame that is used (width:height:x:y), here without the lamp on the lid
-CROP = {"room-03": "1056:594:150:126", "world-09": "1024:576:160:144"}
+CROP = {"room-03": "1056:594:150:126"}
 
 def film(name):
     key, parts, slow = FILMS[name]
