@@ -24,6 +24,7 @@ FILMS = {
     "chest-plate": ("6e781ccc", [(6.4, 7.95)], 2.6),     # the plate on the lid
     "chest-wakes": ("438fb989", [(2.3, 6.7)], 2.2),      # the locks light up
     "room-01": ("6d946807", [(0, 4.6), (5.9, 7.95)], 1.6),
+    "room-03": ("438fb989", [(5.5, 7.95)], 3),           # close to the front of the chest, no landscape
     "room-04": ("47b4d616", [(0, 1.75)], 3.4),
     "room-05": ("d9d42b2e", [(0, 7.95)], 1),
     "room-07": ("496f0391", [(0, 1.8)], 3.2),
@@ -45,10 +46,10 @@ FILMS = {
     "open-11": ("2ba3fa47", [(5.5, 7.95)], 2.2),         # the doors open to the light
 }
 # The scenes indoors came out too dark: gamma
-BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "world-11": 1.45, "open-11": 1.3, "open-04": 1.45, "open-05": 1.45,
+BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-03": 1.12, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "world-11": 1.45, "open-11": 1.3, "open-04": 1.45, "open-05": 1.45,
           "chest-found": 1.12, "chest-locks": 1.12, "chest-wakes": 1.15, "chest-plate": 1.12, "opening-rocks": 1.15, "world-02": 1.12}
 # Part of the frame that is used (width:height:x:y), here without the lamp on the lid
-CROP = {"world-09": "1024:576:160:144"}
+CROP = {"room-03": "1056:594:150:126", "world-09": "1024:576:160:144"}
 
 def film(name):
     key, parts, slow = FILMS[name]

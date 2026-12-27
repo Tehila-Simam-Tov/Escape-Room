@@ -1,0 +1,27 @@
+/* The film of the opening lock (KeyFilmScene.js). While the key is at work there is only the picture, between two bars
+   like in a cinema; the bar of the twelve locks comes in once the letter has been born. */
+.kr-stage .letterbox { position: absolute; height: 7vh; background: #050201; animation: none; transition: transform 1.6s cubic-bezier(.4, 0, .2, 1); }
+.kr-stage:is(.kr-phase-2, .kr-phase-3, .kr-phase-4, .kr-phase-5) .letterbox-top { transform: translateY(-101%); }
+.kr-stage:is(.kr-phase-2, .kr-phase-3, .kr-phase-4, .kr-phase-5) .letterbox-bottom { transform: translateY(101%); }
+.kr-stage .kr-strip, .kr-stage .kr-scrim { opacity: 0; transition: opacity 1.4s ease; }
+.kr-stage:is(.kr-phase-2, .kr-phase-3, .kr-phase-4, .kr-phase-5) :is(.kr-strip, .kr-scrim-top) { opacity: 1; transition-delay: 1.5s; }
+.kr-stage:is(.kr-phase-3, .kr-phase-4, .kr-phase-5) .kr-strip { transition-delay: 0s; }
+.kr-stage:is(.kr-phase-4, .kr-phase-5) .kr-scrim-bottom { opacity: 1; }
+/* the light belongs to the film itself */
+.kr-stage.kr-3d .kr-torchlight { display: none; }
+.kr-stage.kr-3d .kr-vignette { background: radial-gradient(ellipse 80% 78% at 50% 48%, transparent 58%, rgba(24, 11, 2, .42) 100%); }
+.kr-stage .kr-actions-top { z-index: 5; }
+.kr-stage .kr-words h1 { background: linear-gradient(180deg, #fff6d6, #f3c563 48%, #c98a2c); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 1px rgba(20, 9, 1, .85)) drop-shadow(0 0 18px rgba(255, 178, 70, .4)); }
+
+/* without WebGL: the picture of the lock first, then the plate */
+.kr-css-lock { position: absolute; inset: 0; background: center / cover no-repeat; transform-origin: 54% 52%; animation: kr-css-lock 8.6s cubic-bezier(.7, 0, .8, .4) both; }
+@keyframes kr-css-lock { 0% { opacity: 0; transform: scale(1); } 14% { opacity: 1; } 78% { opacity: 1; transform: scale(1.18); filter: brightness(1.3); } 100% { opacity: 0; transform: scale(5); filter: brightness(2.6); } }
+.kr-stage .kr-css-plate { animation-delay: 8.3s, 9.9s; }
+.kr-stage .kr-css-plate span { animation-delay: 9.1s; }
+@media (prefers-reduced-motion: reduce) {
+  .kr-css-lock { display: none; }
+  .kr-stage .letterbox { display: none; }
+  .kr-stage :is(.kr-strip, .kr-scrim) { opacity: 1; transition: none; }
+}
+/* while the film plays the captions stand at the bottom, so nothing covers the lock, the letter or the key */
+body.is-key-reveal .scene-stage:has(.kr-stage) ~ .captions { top: auto; bottom: calc(7vh + 14px); }

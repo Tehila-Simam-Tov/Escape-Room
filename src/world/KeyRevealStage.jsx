@@ -1,13 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { sound } from "../audio.js";
-import { KT, createKeyRevealScene, webglAvailable } from "./KeyReveal3DScene.jsx";
+import { KT, KEY_ART, createKeyRevealScene, preloadKeyFilm, webglAvailable } from "./KeyFilmScene.js";
 import { LockStripBar, lockCells } from "./LockStripBar.jsx";
+import "./key-film.css";
 
-// The moment a lock opens, as one 7.5-second timeline in real 3D:
-// 0–1.4s the room wakes, 1.4–3.4s the key goes in and turns, 3.4–5.4s the letter plate rises and its
-// engraving fills with light, 5.4–7.5s a trail of light carries the letter to its cell and the words appear.
-// Without WebGL the same timeline runs with a plate built from CSS 3D layers.
-const PHASES = [0, KT.keyIn, KT.release, KT.trail, KT.anchor, KT.end];
+// the pictures of the film are brought quietly while the first screens are shown
+if (typeof window !== "undefined") window.setTimeout(preloadKeyFilm, 6000);
+
+// The moment a lock opens, as one 15-second film (KeyFilmScene.js): the padlock and the golden key, the key turns and the
+// camera flies through the keyhole, the letter is born out of the light, the key is given and flies to its cell, and the
+// words appear. Without WebGL the same timeline runs with the picture of the lock and a plate built from CSS 3D layers.
+const PHASES = [0, KT.keyIn, KT.burst, KT.trail, KT.anchor, KT.end];
 const phaseAt = (ms) => PHASES.reduce((p, at, i) => (ms >= at ? i : p), 0);
 
 export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx, nextLock, onMap, onNext, onFinal, onRecord }) {
@@ -43,11 +46,17 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
     const cues = [
       [0, () => sound.play(sfx || "unlock")],
       [KT.keyIn, () => sound.play("whoosh")],
-      [KT.seat, () => sound.play("tick")],
-      [KT.turnEnd, () => { sound.play("unlock"); sound.play("lockChord"); }],
-      [KT.release, () => sound.play("glint")],
+      [KT.show - 500, () => sound.play("glint")],
+      [KT.keyAligned, () => sound.play("keyFly")],
+      [KT.seat, () => { sound.play("tick"); sound.play("swell"); }],
+      [KT.turn, () => sound.play("mechanism")],
+      [KT.release, () => { sound.play("unlock"); sound.play("rumble"); }],
+      [KT.burst - 60, () => { sound.play("boom"); sound.play("lockChord"); }],
+      [KT.burst + 500, () => sound.play("magic")],
+      [KT.award, () => sound.play("whoosh")],
+      [KT.award + 900, () => { sound.play("discover"); sound.play("collect"); }],
       [KT.trail, () => sound.play("keyFly")],
-      [KT.anchor, () => sound.play("click")],
+      [KT.anchor, () => { sound.play("click"); sound.play("fanfare"); }],
     ];
     setTrail(null);
     setPhase(0);
@@ -55,8 +64,12 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
     const tick = (now) => {
       if (!alive) return;
       const ms = Number.isFinite(hold) && hold > 0 ? hold : now - start;
-      if (scene) scene.render(ms);
       const p = phaseAt(ms);
+      if (scene && p >= 3 && shown < 3) {
+        const slot = slotRef.current?.getBoundingClientRect();
+        if (slot) scene.setTarget({ x: slot.left + slot.width / 2, y: slot.top + slot.height / 2 });
+      }
+      if (scene) scene.render(ms);
       if (p !== shown) {
         shown = p;
         setPhase(p);
@@ -115,6 +128,7 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
       ) : (
         <div className="kr-css-world" aria-hidden="true">
           <div className="kr-css-room" style={photo ? { backgroundImage: `url("${photo}")` } : undefined} />
+          <div className="kr-css-lock" style={{ backgroundImage: `url("${KEY_ART.lock}")` }} />
           <div className="kr-css-plate"><i /><i /><i /><i /><span>{lock.letter}</span></div>
         </div>
       )}
@@ -122,6 +136,9 @@ export function KeyRevealStage({ lock, locks, completed, team, story, photo, sfx
       <div className="kr-vignette" aria-hidden="true" />
       <div className="kr-scrim kr-scrim-top" aria-hidden="true" />
       <div className="kr-scrim kr-scrim-bottom" aria-hidden="true" />
+
+      <div className="letterbox letterbox-top" aria-hidden="true" />
+      <div className="letterbox letterbox-bottom" aria-hidden="true" />
 
       <LockStripBar locks={locks} completed={completed} cells={cells} slotRef={slotRef} justId={lock.id} />
 

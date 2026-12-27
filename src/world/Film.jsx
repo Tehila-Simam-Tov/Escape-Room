@@ -26,7 +26,7 @@ export const SCENES = {
 export const ROOM_FILMS = {
   1: { film: "room-01", lift: true },
   2: { film: "world-02", lift: true, sand: true },
-  3: { film: "opening-desert", sand: true },
+  3: { film: "room-03", lift: true }, // the front of the chest; the open desert belongs to the opening and the ending only
   4: { film: "room-04", sweep: true, glow: [31, 18, 20] },
   5: { film: "room-05", lift: true },
   6: { film: "world-06", lift: true },
