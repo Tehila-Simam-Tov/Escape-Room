@@ -9,22 +9,6 @@ import spring from "../img/desert/spring.webp";
 
 export const DESERT = { plain, plateau, hills, canyon, palms, wadi, spring };
 
-// Backdrop for each of the 12 rooms: [photo, light].
-export const ROOM_SCENES = {
-  1: [plateau, "day"],
-  2: [canyon, "day"],
-  3: [spring, "day"],
-  4: [wadi, "day"],
-  5: [canyon, "golden"],
-  6: [hills, "day"],
-  7: [palms, "day"],
-  8: [plateau, "golden"],
-  9: [canyon, "golden"],
-  10: [wadi, "golden"],
-  11: [hills, "golden"],
-  12: [plain, "golden"],
-};
-
 export const PHOTO_CREDITS = [
   { name: "מישור במדבר יהודה", author: "Mujaddara", license: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:-_panoramio_(2902).jpg" },
   { name: "רמת המדבר", author: "Manigal", license: "Public domain", url: "https://commons.wikimedia.org/wiki/File:Desertplateau1.jpg" },

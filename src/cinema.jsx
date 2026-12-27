@@ -172,10 +172,10 @@ export function Particles({ mode = "dust", count = 60 }) {
 }
 
 // Full-screen cinematic backdrop used by every screen.
-export function Atmosphere({ photo, photos, tone = "day", variant = "desert", particles = "dust" }) {
+export function Atmosphere({ photo, photos, film, tone = "day", variant = "desert", particles = "dust" }) {
   return (
-    <div className={`atmosphere atmosphere-${variant}${photos?.length ? " has-slides" : ""}`} aria-hidden="true">
-      {(photo || photos?.length) && <DesertScene photo={photo} photos={photos} tone={tone} />}
+    <div className={`atmosphere atmosphere-${variant}${film ? " has-film" : ""}`} aria-hidden="true">
+      {film || (photo || photos?.length) && <DesertScene photo={photo} photos={photos} tone={tone} />}
       <div className="atmosphere-shade" />
       <Particles mode={particles} count={particles === "stars" ? 140 : particles === "gold" ? 90 : 70} />
       <div className="atmosphere-vignette" />

@@ -4,7 +4,7 @@ no night, no papers or books in the air, no bursts of light, and never a chest t
 
     python scripts/make-films.py            (needs: pip install imageio-ffmpeg pillow)
 """
-import glob, os, subprocess, sys
+import glob, io, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 import imageio_ffmpeg
 from PIL import Image
@@ -12,6 +12,7 @@ from PIL import Image
 FF = imageio_ffmpeg.get_ffmpeg_exe()
 OUT = "img/films"
 os.makedirs(OUT, exist_ok=True)
+os.makedirs("img/rooms", exist_ok=True)
 src = lambda key: sorted(glob.glob(f"videos/*{key}*"), key=len)[0]
 
 # name: (clip, [(from, to), ...] joined by a soft dissolve, how many times slower)
@@ -31,7 +32,21 @@ FILMS = {
     "open-06": ("a3bd55e4", [(0, 7.95)], 1),
     "open-07": ("496f0391", [(6.2, 7.95)], 2.6),
     "open-08": ("6d404f23", [(5.1, 7.95)], 2),
+    # the films that move on with the answers behind each room (rooms 3-5, 7, 8, 12 use the ones above)
+    "world-01": ("b2446614", [(0, 2.9)], 2.6),           # the magnifying glass lights up the lock
+    "world-02": ("655731ae", [(3.15, 3.8)], 7),          # the diary on the chest, a thread of light to the locks
+    "world-06": ("dd7fbf8a", [(0, 1.5)], 4),             # the great book in the old library, the desert in the windows
+    "world-09": ("464de2e1", [(0, 0.5)], 9),             # the chest among the coins
+    "world-10": ("b54fa567", [(3.1, 7.95)], 1.5),        # one frame after another gets its own light
+    "world-11": ("2ba3fa47", [(0.7, 2.25)], 4),           # the locked book opens
+    "open-01": ("b2446614", [(3.5, 4.45)], 4.5),            # the lock opens
+    "open-11": ("2ba3fa47", [(5.5, 7.95)], 2.2),         # the doors open to the light
 }
+# The scenes indoors came out too dark: gamma
+BRIGHT = {"opening-desert": 1.25, "room-01": 1.5, "room-04": 1.4, "room-05": 1.5, "room-07": 1.5, "room-08": 1.5, "open-07": 1.4, "world-10": 1.5, "world-11": 1.45, "open-11": 1.3,
+          "chest-found": 1.12, "chest-locks": 1.12, "chest-wakes": 1.15, "chest-plate": 1.12, "opening-rocks": 1.15, "world-02": 1.12}
+# Part of the frame that is used (width:height:x:y), here without the lamp on the lid
+CROP = {"world-09": "1024:576:160:144"}
 
 def film(name):
     key, parts, slow = FILMS[name]
@@ -45,6 +60,8 @@ def film(name):
         length += parts[i][1] - parts[i][0] - 0.65
         last = f"x{i}"
     tail = f"setpts={slow}*PTS,minterpolate=fps=24:mi_mode=mci:mc_mode=aobmc:vsbmc=1," if slow > 1 else ""
+    if name in CROP: tail += f"crop={CROP[name]},scale=1280:720:flags=lanczos,"
+    if name in BRIGHT: tail += f"eq=gamma={BRIGHT[name]}:saturation=1.08,"
     chain.append(f"[{last}]{tail}format=yuv420p[v]")
     out = f"{OUT}/{name}.mp4"
     subprocess.run([FF, "-v", "error", "-y", "-i", src(key), "-filter_complex", ";".join(chain), "-map", "[v]", "-an",
@@ -52,28 +69,41 @@ def film(name):
     subprocess.run([FF, "-v", "error", "-y", "-i", out, "-frames:v", "1", "-quality", "80", f"{OUT}/{name}.webp"], check=True)
     print(name, os.path.getsize(out) // 1024, "KB", flush=True)
 
-# name: (picture, part of it that is used: left, top, right, bottom in %)
+# name: (picture or clip, part of it that is used: left, top, right, bottom in %, gamma[, second in the clip])
+ALL = (0, 0, 100, 100)
 STILLS = {
-    "films/still-desert": ("Breathtaking_epic", (0, 0, 100, 100)),
-    "films/still-chest": ("Hero_shot_of_the_exact_b3982a70", (0, 0, 100, 100)),
-    "films/still-library": ("393b2844", (0, 0, 100, 100)),
-    "films/still-lawbook": ("1fba8de9", (33, 46, 73, 86)),      # only the locked book, without the hall
-    "films/still-heartmap": ("22ffd816", (0, 0, 100, 100)),
-    "films/still-coins": ("5ed3ca4e", (10, 28, 82, 100)),       # the chest and the coins in the sand, without the lamp
-    "films/still-ending": ("4918710c", (0, 0, 100, 100)),
-    "rooms-art/room-01-activity": ("c4448d18", (0, 0, 100, 100)),
-    "rooms-art/room-04-activity": ("71eff51a", (0, 0, 100, 100)),
-    "rooms-art/room-05-activity": ("4cea6426", (0, 0, 100, 100)),
-    "rooms-art/room-07-activity": ("52d9a375", (0, 0, 100, 100)),
-    "rooms-art/room-08-activity": ("5c5b7a4c", (0, 0, 100, 100)),
+    "films/still-desert": ("Breathtaking_epic", ALL, 1),
+    "films/still-chest": ("Hero_shot_of_the_exact_b3982a70", ALL, 1.1),
+    "films/still-coins": ("5ed3ca4e", (10, 28, 82, 100), 1.05),  # the chest and the coins in the sand, without the lamp
+    "films/still-ending": ("4918710c", ALL, 1),
+    # one clear picture of each room: its gate, the investigation log, the key
+    "rooms/room-01": ("c44939c7", ALL, 1.05),
+    "rooms/room-02": ("655731ae", ALL, 1.1, 3.4),
+    "rooms/room-03": ("454bd285", ALL, 1.05, 3.6),
+    "rooms/room-04": ("71eff51a", ALL, 1.4),
+    "rooms/room-05": ("4cea6426", ALL, 1.45),
+    "rooms/room-06": ("dd7fbf8a", ALL, 1.05, 0.2),
+    "rooms/room-07": ("52d9a375", ALL, 1.45),
+    "rooms/room-08": ("5c5b7a4c", ALL, 1.45),
+    "rooms/room-09": ("5ed3ca4e", (10, 28, 82, 100), 1.05),
+    "rooms/room-10": ("beb88354", ALL, 1.35),
+    "rooms/room-11": ("1fba8de9", (33, 46, 73, 86), 1.25),       # only the locked book, without the hall
+    "rooms/room-12": ("Hero_shot_of_the_exact_2f488844", ALL, 1.1),
+    "rooms/door": ("c44939c7", (44, 87, 66, 99), 1.15),           # old boards of the chest
+    "rooms/station": ("c4448d18", ALL, 1.5),
 }
 
 def still(name):
-    key, (l, t, r, b) = STILLS[name]
-    im = Image.open(src(key)).convert("RGB")
+    key, (l, t, r, b), gamma, *at = STILLS[name]
+    if at:
+        raw = subprocess.run([FF, "-v", "error", "-ss", str(at[0]), "-i", src(key), "-frames:v", "1", "-f", "image2pipe", "-c:v", "png", "-"], check=True, capture_output=True).stdout
+        im = Image.open(io.BytesIO(raw)).convert("RGB")
+    else:
+        im = Image.open(src(key)).convert("RGB")
     w, h = im.size
     im = im.crop((int(w * l / 100), int(h * t / 100), int(w * r / 100), int(h * b / 100)))
     im.thumbnail((1920, 1920), Image.LANCZOS)
+    im = im.point([round(255 * (i / 255) ** (1 / gamma)) for i in range(256)] * 3)
     im.save(f"img/{name}.webp", quality=82)
 
 if __name__ == "__main__":

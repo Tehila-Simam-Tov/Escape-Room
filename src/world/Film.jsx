@@ -1,10 +1,11 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import "./film.css";
 
 // The films and still pictures of the game (img/films, cut by scripts/make-films.py).
 const files = import.meta.glob("../../img/films/*.{mp4,webp}", { eager: true, import: "default", query: "?url" });
 const url = (name) => files[`../../img/films/${name}`];
 export const filmStill = (name) => url(`${name}.webp`);
+export const filmClip = (name) => url(`${name}.mp4`);
 
 // What is shown where. Every scene was chosen for what is told at that moment.
 //   film / still – the file · glow – a slow breath of light on one spot (% of the picture)
@@ -21,24 +22,45 @@ export const SCENES = {
   wakes: { film: "chest-wakes", sand: true },
   ending: { still: "still-ending", sand: true, glow: [50, 17, 30] },
 };
-// Behind the opening of a room. The other rooms keep their own picture: nothing in the new material belongs to them.
+// Behind the opening of a room. Room 12 shows only the chest: what is inside it stays a secret until the end.
 export const ROOM_FILMS = {
   1: { film: "room-01", lift: true },
+  2: { film: "world-02", lift: true, sand: true },
+  3: { film: "opening-desert", sand: true },
   4: { film: "room-04", sweep: true, glow: [31, 18, 20] },
   5: { film: "room-05", lift: true },
-  6: { still: "still-library", lift: true, sweep: true, glow: [57, 67, 24] },
+  6: { film: "world-06", lift: true },
   7: { film: "room-07", lift: true, glow: [42, 60, 18] },
   8: { film: "room-08", sweep: true },
-  11: { still: "still-lawbook", lift: true, sweep: true, glow: [50, 52, 30] },
-  12: { still: "still-heartmap", sand: true, glow: [50, 34, 26] },
+  9: { film: "world-09", lift: true, sand: true },
+  10: { film: "world-10", lift: true },
+  11: { film: "world-11", lift: true },
+  12: { film: "chest-locks", sand: true },
+};
+// Behind the questions: a film that moves on with every answer, so each room changes as it is solved.
+export const ROOM_WORLDS = {
+  1: { film: "world-01" }, // the lock lights up under the glass
+  2: { film: "world-02", sand: true }, // the thread of light reaches the lock
+  3: { film: "open-03", sand: true }, // the clouds part
+  4: { film: "room-04", sweep: true }, // the gears turn
+  5: { film: "room-05" }, // the reels turn
+  6: { film: "world-06", sweep: true }, // the page turns
+  7: { film: "room-07" }, // deeper into the archive
+  8: { film: "room-08" }, // the board fills
+  9: { film: "world-09", sand: true }, // the wind passes over the coins
+  10: { film: "world-10" }, // another frame gets its light
+  11: { film: "world-11" }, // the book opens
+  12: { film: "chest-wakes", sand: true }, // the locks light up
 };
 // Between the last answer and the key: what the opened lock brought about.
 export const OPEN_FILMS = {
+  1: { film: "open-01", ms: 5000 },
   3: { film: "open-03", sand: true, ms: 6400 },
   6: { film: "open-06", ms: 7800 },
   7: { film: "open-07", ms: 4500 },
   8: { film: "open-08", sand: true, glow: [31, 38, 26], ms: 5600 },
   9: { still: "still-coins", sand: true, sweep: true, ms: 5600 },
+  11: { film: "open-11", ms: 6200 },
 };
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -66,6 +88,52 @@ export function Film({ scene, on = true, children }) {
       </div>
       {scene.sweep && <span className="film-sweep" />}
       {scene.sand && <span className="film-sand"><i /><i /><i /></span>}
+    </div>
+  );
+}
+
+// How much of the open room is already solved (0..1). The room reports it; every LiveFilm follows.
+let progress = 0;
+const listeners = new Set();
+const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
+export function useReportProgress(value) {
+  useEffect(() => { if (value === undefined) return; progress = Math.min(1, Math.max(0, value || 0)); listeners.forEach((fn) => fn()); }, [value]);
+}
+
+// The room's film, moving on with the answers: during a question it plays slowly up to that question's part and waits there;
+// a correct answer sends it on. The light in the room grows along the way.
+export function LiveFilm({ room, steps = 8, className = "" }) {
+  const scene = ROOM_WORLDS[room];
+  const ref = useRef(null);
+  const done = useSyncExternalStore(subscribe, () => progress);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video) return undefined;
+    let frame = 0;
+    const run = () => {
+      const length = video.duration || 0;
+      if (!length) return;
+      const target = Math.min(length - 0.05, length * (done + (1 - done) / steps));
+      if (reduced()) { video.currentTime = target; return; }
+      if (video.currentTime > target + 0.3) video.currentTime = length * done; // the room was started again
+      video.playbackRate = 0.6;
+      video.play().catch(() => {});
+      const watch = () => {
+        if (video.currentTime >= target) { video.pause(); return; }
+        frame = requestAnimationFrame(watch);
+      };
+      watch();
+    };
+    if (video.readyState >= 1) run(); else video.addEventListener("loadedmetadata", run, { once: true });
+    return () => { cancelAnimationFrame(frame); video.removeEventListener("loadedmetadata", run); };
+  }, [done, room]);
+  return (
+    <div className={`live-film ${className}`} style={{ "--done": done }} aria-hidden="true">
+      <video ref={ref} src={url(`${scene.film}.mp4`)} poster={url(`${scene.film}.webp`)} muted playsInline preload="auto" disablePictureInPicture tabIndex={-1} />
+      {scene.sweep && <span className="film-sweep" />}
+      {scene.sand && <span className="film-sand"><i /><i /><i /></span>}
+      <span className="live-light" />
+      <span className="live-pass" key={done} />
     </div>
   );
 }

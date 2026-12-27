@@ -1,3 +1,4 @@
+import { useReportProgress } from "../world/Film.jsx";
 import React, { useEffect, useRef, useState } from "react";
 import { sound, narrate } from "../audio.js";
 import { GoldenKey } from "./GateArt.jsx";
@@ -32,6 +33,7 @@ export function Crossword({ lock, header, heading, onMap, onComplete }) {
   const [lit, setLit] = useState(0);
   const [stage, setStage] = useState(rowIndex === rows.length ? "finale" : "solve");
   const inputRef = useRef(null);
+  useReportProgress(rowIndex / rows.length);
   const cols = Math.max(...rows.map((row) => row.answer.length));
   const breaks = wordBreaks(rows);
   const groups = [];

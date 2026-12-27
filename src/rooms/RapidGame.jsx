@@ -3,7 +3,7 @@ import { sound, narrate, stopNarration } from "../audio.js";
 import { RAPID_LINE } from "./narration-lines.js";
 import { GoldenKey, FX } from "./GateArt.jsx";
 import gearsPhoto from "../../img/pictures_image9.webp";
-import clocksPhoto from "../../img/pictures_image24.webp";
+import { LiveFilm, useReportProgress } from "../world/Film.jsx";
 
 // Room 4 (זריזות): a real arcade game. Objects fall and fly across a clockwork room.
 // The rules are those of the original activity:
@@ -31,7 +31,7 @@ function Gears() {
     <div className="arcade-gears" aria-hidden="true">
       <span className="gear-photo gp1" style={{ backgroundImage: `url("${gearsPhoto}")` }} />
       <span className="gear-photo gp2" style={{ backgroundImage: `url("${gearsPhoto}")` }} />
-      <span className="clock-photo" style={{ backgroundImage: `url("${clocksPhoto}")` }} />
+      <LiveFilm room={4} className="arena-film" />
       <span className="beacon beacon-r" />
       <span className="beacon beacon-l" />
     </div>
@@ -59,6 +59,7 @@ export function RapidGame({ lock, header, heading, onMap, onComplete }) {
   const sinceGoal = useRef(0);
 
   const target = round === 1 ? lock.target : lock.secondRoundTarget;
+  useReportProgress(phase === "win" ? 1 : (round - 1 + collected / target) / 2);
   const mistakeLimit = round === 1 ? 2 : 1;
   const totalSeconds = round === 1 ? lock.seconds : lock.secondRoundSeconds;
   const urgent = phase === "play" && seconds <= 5;

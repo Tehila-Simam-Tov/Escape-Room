@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { sound } from "../audio.js";
-import { FX, GATE_IMAGES } from "./GateArt.jsx";
+import { LiveFilm } from "../world/Film.jsx";
+import { FX } from "./GateArt.jsx";
 
 // A living scene for the rooms that ask plain questions (3, 5, 9, 10, 12).
 // It reacts to progress (index / total), to a wrong answer (misses) and to a solved question.
@@ -26,7 +27,7 @@ export function ThemedStage({ lockId, index, total, solved, misses }) {
   const props = { index, total, done, solved, misses };
   return (
     <aside className={`themed-stage themed-${lockId} ${solved ? "is-solved" : ""} ${misses ? "has-miss" : ""}`} ref={ref} key={lockId} aria-hidden="true">
-      <span className="themed-photo" style={{ backgroundImage: `url("${GATE_IMAGES[lockId]}")` }} />
+      <LiveFilm room={lockId} className="themed-photo" />
       {lockId === 3 && <SpringScene {...props} />}
       {lockId === 5 && <RecorderScene {...props} />}
       {lockId === 9 && <BalanceScene {...props} />}
@@ -45,7 +46,7 @@ function SpringScene({ done, total, solved }) {
   return (
     <div className="observe" style={{ "--light": light }}>
       <div className="observe-frame">
-        <span className="observe-photo" style={{ backgroundImage: `url("${GATE_IMAGES[3]}")` }} />
+        <LiveFilm room={3} className="observe-photo" />
         <span className="observe-shade" />
       </div>
       <p className="themed-caption">{solved ? "האור מגיע אל הפנים" : `תצפית ${Math.min(done + 1, total)} מתוך ${total}`}</p>

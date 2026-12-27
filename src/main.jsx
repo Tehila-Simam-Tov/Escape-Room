@@ -2,10 +2,8 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration, ROOM_MOODS } from "./audio.js";
 import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
-import { DESERT, PHOTO_CREDITS, ROOM_SCENES } from "./desert.js";
-import { ROOM_ART } from "./room-art.js";
+import { DESERT, PHOTO_CREDITS } from "./desert.js";
 import { DEED_ORDER, deedPhoto, DEED_CREDITS } from "./rooms/deed-photos.js";
-import briefingBook from "../img/rooms-art/room-02-activity.webp";
 import { ROOM_CONTENT } from "./rooms/content.js";
 import { ROOM_OPENINGS, ROOM_FINALES, SECTION_LINES, GATE_LINES, STORY_LINES, WAKE_LINE, CALL_LINE, CHEST_INTRO, BEFORE_OPEN_LINE } from "./rooms/narration-lines.js";
 import { Stage, IllusionStage, TrioStage } from "./rooms/Stage.jsx";
@@ -19,7 +17,7 @@ import { loadOverrides } from "./overrides.js";
 import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { CaseRecord } from "./world/CaseRecord.jsx";
-import { Film, FilmInterlude, filmStill, SCENES, ROOM_FILMS, OPEN_FILMS } from "./world/Film.jsx";
+import { Film, FilmInterlude, filmStill, SCENES, ROOM_FILMS, OPEN_FILMS, LiveFilm, useReportProgress } from "./world/Film.jsx";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { BonusButton } from "./BonusQuestions.jsx";
 import { bonusPool } from "./bonusQuestions.js";
@@ -32,7 +30,6 @@ import "./design-system.css";
 import "./materials.css";
 import "./world/chest-finale.css";
 import "./world/key-reveal.css";
-import "./room-art.css";
 import "./deeds.css";
 
 const STORAGE_KEY = "secret-box-progress-v1";
@@ -45,8 +42,7 @@ const stationImage = MEDIA_MANIFEST.hub.src;
 const NARRATION_OVERRIDES = loadOverrides().narration;
 
 // The picture behind a room's opening screens, when it differs from the room's own photo.
-const BRIEFING_IMAGES = { 10: briefingBook };
-const briefingImage = (lockId) => BRIEFING_IMAGES[lockId] || EVIDENCE_IMAGES[lockId - 1];
+const briefingImage = (lockId) => EVIDENCE_IMAGES[lockId - 1];
 
 function roomBackground(lockId) {
   return { "--room-scene": `url("${EVIDENCE_IMAGES[lockId - 1]}")`, ...roomPaletteStyle(lockId) };
@@ -809,7 +805,7 @@ function Opening({ onStart, savedTeams = {} }) {
         <section className="intro-copy">
           <p className="eyebrow"><span className="status-light" /> התיבה התעוררה</p>
           <h1 className="gold-title hero-title">התיבה<br /><em>הסודית</em></h1>
-          <p className="intro-lead">12 מנעולים. 12 מבחנים. יום ולילה אחד במדבר — ואוצר שאיש לא ציפה למצוא.</p>
+          <p className="intro-lead">12 מנעולים. 12 מבחנים. יום אחד במדבר — ואוצר שאיש לא ציפה למצוא.</p>
           <p className="intro-story">{CALL_LINE}</p>
           <div className="system-message" role="note">
             <span className="message-mark" aria-hidden="true">❝</span>
@@ -827,7 +823,7 @@ function Opening({ onStart, savedTeams = {} }) {
           <div className="floating-note">חרוט על המכסה<br /><b>״לבת שתגיע ביום שבו תיכנס לעול מצוות.״</b></div>
         </div>
       </div>
-      <footer className="intro-footer"><span>המקום: מדבר יהודה, בין הסלעים</span><span>התיבה נפתחת רק בלילה אחד</span></footer>
+      <footer className="intro-footer"><span>המקום: מדבר יהודה, בין הסלעים</span><span>התיבה נפתחת רק ביום אחד</span></footer>
       <details className="photo-credits">
         <summary>צילומים — קרדיטים</summary>
         <ul>{[...PHOTO_CREDITS, ...DEED_CREDITS].map((c) => <li key={c.url}><a href={c.url} target="_blank" rel="noreferrer">{c.name}</a> · {c.author} · {c.license}</li>)}</ul>
@@ -1187,6 +1183,7 @@ function MatchingChallenge({ state, lock, onMap, onComplete }) {
   const later = (fn, ms) => timers.current.push(setTimeout(fn, ms));
 
   const matchedCount = Object.keys(matches).length;
+  useReportProgress(matchedCount / lock.pairs.length);
   const current = deck[step];
   const pair = lock.pairs[current];
   const nextPair = lock.pairs[deck[step + 1]];
@@ -1286,6 +1283,9 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
   const sectionCount = questions.filter((q) => q.section === section).length;
   const sectionIndex = questions.slice(0, questionIndex).filter((q) => q.section === section).length;
   const isFinalCase = lock.kind === "final";
+  // The games (rooms 4, 7, 8) report their own progress.
+  const ownProgress = ["rapid", "matching", "wordplay"].includes(lock.kind) && !isComplete;
+  useReportProgress(ownProgress ? undefined : isComplete ? 1 : (questionIndex + (selected !== null && isCorrect ? 1 : 0)) / Math.max(1, questions.length));
 
   // A new activity inside the room gets its own short spoken introduction, before its questions appear.
   const [briefedAt, setBriefedAt] = useState(-1);
@@ -1366,6 +1366,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         title={question.sectionTitle || lock.title}
         text={SECTION_LINES[section]}
         photo={briefingImage(lock.id)}
+        film={ROOM_FILMS[lock.id]}
         fallback={ROOM_FALLBACK(lock.id)}
         onDone={() => setBriefedAt(questionIndex)}
       />
@@ -1388,7 +1389,7 @@ function InvestigationScreen({ state, lock, onMap, onAnswer }) {
         {!hasStage && !THEMED_ROOMS.includes(lock.id) && <aside className="case-file">
           <div className="case-file-top"><span>מסמך ארכיוני</span><span className="file-status">נבדק</span></div>
           <div className="evidence-illustration">
-            <img className="evidence-photo" src={EVIDENCE_IMAGES[lock.id - 1]} alt="" />
+            <LiveFilm room={lock.id} className="evidence-photo" />
             <span className="evidence-label">ראיה {String(questionIndex + 1).padStart(2, "0")}</span>
           </div>
           <p className="evidence-caption">{isZoomCase ? ["תקריב: שיני מסרק", "תקריב: קליפת תפוז", "תקריב: ראש מפתח", "תקריב: פרט בשעון", "תקריב: סוליית נעל", "תקריב: דף מספר", "אשליית ראייה", "הרחבת שדה הראייה", "אמירה בעין טובה"][questionIndex] : lock.evidenceTitle || lock.virtue}</p>
@@ -1927,14 +1928,11 @@ function App() {
   const activeLock = LOCKS.find((lock) => lock.id === state.activeLockId);
   const atmosphere = (() => {
     if ((state.screen === "room" || state.screen === "reveal") && activeLock) {
-      const [photo] = ROOM_SCENES[activeLock.id];
-      const art = ROOM_ART[activeLock.id];
-      if (state.screen === "reveal") return { variant: "reveal", photo: art?.exit || photo, tone: "golden", particles: "gold" };
+      if (state.screen === "reveal") return { variant: "reveal", photo: EVIDENCE_IMAGES[activeLock.id - 1], tone: "golden", particles: "gold" };
     }
     if (state.screen === "record") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
     if (state.screen === "room" && activeLock) {
-      const art = ROOM_ART[activeLock.id];
-      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], photos: art?.slides?.map((src) => src || EVIDENCE_IMAGES[activeLock.id - 1]), tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
+      return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], film: <LiveFilm room={activeLock.id} />, tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };

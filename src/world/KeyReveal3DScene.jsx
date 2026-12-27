@@ -323,13 +323,13 @@ function loadPhoto(url) {
 }
 
 function photoTexture(img) {
-  const w = 1280, h = Math.round(1280 * (img ? img.naturalHeight / img.naturalWidth : 9 / 16));
+  const w = 1920, h = Math.round(1920 * (img ? img.naturalHeight / img.naturalWidth : 9 / 16));
   const c = makeCanvas(w, h, (g) => {
     g.fillStyle = KEY_COLORS.room;
     g.fillRect(0, 0, w, h);
     if (img) {
-      // depth of field: the room stays behind the action, soft and darker
-      g.filter = "blur(7px) brightness(.62) saturate(.9)";
+      // depth of field: the room stays behind the action, a little softer and calmer
+      g.filter = "blur(1.2px) brightness(.88)";
       g.drawImage(img, -16, -16, w + 32, h + 32);
       g.filter = "none";
     }

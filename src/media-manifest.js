@@ -8,19 +8,19 @@
 // (Ctrl+Shift+M), without editing code.
 import { DESERT } from "./desert.js";
 import { loadOverrides, cleanLink } from "./overrides.js";
-import room01 from "../img/pictures-extra_image2.webp";
-import room02 from "../img/pictures-extra_image3.webp";
-import room03 from "../img/pictures-extra_image5.webp";
-import room04 from "../img/pictures_image9.webp";
-import room05 from "../img/escape-room_image2.webp";
-import room06 from "../img/pictures_image16.webp";
-import room07 from "../img/escape-room_image25.webp";
-import room08 from "../img/pictures_image7.webp";
-import room09 from "../img/pictures_image11.webp";
-import room10 from "../img/pictures_image15.webp";
-import room11 from "../img/escape-room_image20.webp";
-import room12 from "../img/pictures_image22.webp";
-import stationImage from "../img/pictures_image1.webp";
+import room01 from "../img/rooms/room-01.webp";
+import room02 from "../img/rooms/room-02.webp";
+import room03 from "../img/rooms/room-03.webp";
+import room04 from "../img/rooms/room-04.webp";
+import room05 from "../img/rooms/room-05.webp";
+import room06 from "../img/rooms/room-06.webp";
+import room07 from "../img/rooms/room-07.webp";
+import room08 from "../img/rooms/room-08.webp";
+import room09 from "../img/rooms/room-09.webp";
+import room10 from "../img/rooms/room-10.webp";
+import room11 from "../img/rooms/room-11.webp";
+import room12 from "../img/rooms/room-12.webp";
+import stationImage from "../img/rooms/station.webp";
 import scrollImage from "../img/pictures_image6.webp";
 
 const BASE = import.meta.env.BASE_URL;
@@ -56,7 +56,7 @@ export const HUB = {
   palette: ["#16100B", "#C8963E", "#EAD9B7"],
   lighting: "lantern light over a desk, the chest in the center",
   promptEn: `An old desert research station built around a found chest, a map of the desert with twelve stations joined by lines of light, a printer's type case, ${STYLE}`,
-  localPath: "img/pictures_image1.png",
+  localPath: "img/rooms/station.webp",
   src: stationImage,
   fallbackGradient: "radial-gradient(ellipse at 50% 40%, #3B2618, #16100B 70%, #070504)",
 };
@@ -64,18 +64,18 @@ export const HUB = {
 // ---------------------------------------------------------------- the twelve rooms
 // bg / accent are the room's own colors (they tint the room's screens, frames and light).
 const ROOM_SPECS = [
-  { id: 1, src: room01, localPath: "img/pictures-extra_image2.png", bg: "#1A140F", accent: "#F8DC88", aspectRatio: "4:3", lighting: "lens light over an investigator's desk", promptEn: `An investigator's desk with a large brass magnifying glass, photographs and close-ups pinned around, lens light, ${STYLE}`, inQuestions: "Close-ups: even light on the object so it is recognizable once solved, no watermarks." },
-  { id: 2, src: room02, localPath: "img/pictures-extra_image3.png", bg: "#261911", accent: "#DDA94B", aspectRatio: "4:3", lighting: "gold spotlights on framed portraits", promptEn: `A warm wooden gallery with gilded frames of expressive faces, gold spotlights, ${STYLE}`, inQuestions: "Face reading: a clear desert line illustration with anchor points (x, y in %) for the pulsing marker." },
-  { id: 3, src: room03, localPath: "img/pictures-extra_image5.png", bg: "#12100E", accent: "#D9C39E", aspectRatio: "3:4", lighting: "a soft beam on a dark case file", promptEn: `A dark leather case file with a portrait photograph under a soft beam of light, charcoal stone background, ${STYLE}` },
-  { id: 4, src: room04, localPath: "img/pictures_image9.png", bg: "#100906", accent: "#FF9A24", danger: "#D63426", aspectRatio: "16:9", lighting: "amber alarm lights, turning gears", promptEn: `Dark rock wall with turning brass gears and glowing amber alarm lamps, golden keys scattered, ${STYLE}` },
-  { id: 5, src: room05, localPath: "img/escape-room_image2.png", bg: "#1F160E", accent: "#F6D27A", aspectRatio: "16:9", lighting: "champagne-gold echoing hall", promptEn: `A resonant ancient hall in dark champagne gold, floating musical notes of light, an old recording device, ${STYLE}` },
-  { id: 6, src: room06, localPath: "img/pictures_image16.png", bg: "#19100B", accent: "#FFF3D4", aspectRatio: "3:4", lighting: "a single ray of light on a central book", promptEn: `A tall dark mahogany library of holy books, a single ray of light falling on one open book in the center, ${STYLE}` },
-  { id: 7, src: room07, localPath: "img/escape-room_image25.png", bg: "#231811", accent: "#DFC79A", seal: "#8B1D1D", aspectRatio: "3:4", lighting: "archive lamp over open drawers", promptEn: `An old archive with open wooden drawers, parchment files tied with string, red wax seals, ${STYLE}` },
-  { id: 8, src: room08, localPath: "img/pictures_image7.png", bg: "#161310", accent: "#DDA94B", aspectRatio: "4:3", lighting: "engraved bronze board, mechanical", promptEn: `A mechanical engraved dark bronze board with rows of letter tiles, gears behind it, ${STYLE}` },
-  { id: 9, src: room09, localPath: "img/pictures_image11.png", bg: "#1E150D", accent: "#C8963E", aspectRatio: "1:1", lighting: "metallic sparkle on coins", promptEn: `A simple bowl of gold coins glowing softly on dark wood, restraint and calm, ${STYLE}` },
-  { id: 10, src: room10, localPath: "img/pictures_image15.png", bg: "#241B14", accent: "#F5E9CE", aspectRatio: "1:1", lighting: "soft light on a wall of albums", promptEn: `A soft cream and wood wall of family photo albums gently lit, ${STYLE}`, inQuestions: "Childhood trios: identical frame for the 3 photos, object-fit cover, object-position top so heads are never cut." },
-  { id: 11, src: room11, localPath: "img/escape-room_image20.png", bg: "#17100B", accent: "#C5A672", seal: "#8B1D1D", panel: "#2E2016", aspectRatio: "4:3", lighting: "a giant open leather book", promptEn: `A giant open dark leather book with a red ribbon bookmark and a copper clasp, on a flat desert rock at sunset, ${STYLE}`, inQuestions: "Derech eretz: a clean, clear illustration of the situation, with the Torah source tag at the bottom of the card." },
-  { id: 12, src: room12, localPath: "img/pictures_image22.png", bg: "#241C13", accent: "#FFF3D4", dawn: "#FFF3D4", aspectRatio: "16:9", lighting: "soft dawn gold, a gently lit sanctuary", promptEn: `A gently lit ancient sanctuary in soft dawn gold, a glowing heart-shaped lock, ${STYLE}` },
+  { id: 1, src: room01, localPath: "img/rooms/room-01.webp", bg: "#1A140F", accent: "#F8DC88", aspectRatio: "4:3", lighting: "lens light over an investigator's desk", promptEn: `An investigator's desk with a large brass magnifying glass, photographs and close-ups pinned around, lens light, ${STYLE}`, inQuestions: "Close-ups: even light on the object so it is recognizable once solved, no watermarks." },
+  { id: 2, src: room02, localPath: "img/rooms/room-02.webp", bg: "#261911", accent: "#DDA94B", aspectRatio: "4:3", lighting: "gold spotlights on framed portraits", promptEn: `A warm wooden gallery with gilded frames of expressive faces, gold spotlights, ${STYLE}`, inQuestions: "Face reading: a clear desert line illustration with anchor points (x, y in %) for the pulsing marker." },
+  { id: 3, src: room03, localPath: "img/rooms/room-03.webp", bg: "#12100E", accent: "#D9C39E", aspectRatio: "3:4", lighting: "a soft beam on a dark case file", promptEn: `A dark leather case file with a portrait photograph under a soft beam of light, charcoal stone background, ${STYLE}` },
+  { id: 4, src: room04, localPath: "img/rooms/room-04.webp", bg: "#100906", accent: "#FF9A24", danger: "#D63426", aspectRatio: "16:9", lighting: "amber alarm lights, turning gears", promptEn: `Dark rock wall with turning brass gears and glowing amber alarm lamps, golden keys scattered, ${STYLE}` },
+  { id: 5, src: room05, localPath: "img/rooms/room-05.webp", bg: "#1F160E", accent: "#F6D27A", aspectRatio: "16:9", lighting: "champagne-gold echoing hall", promptEn: `A resonant ancient hall in dark champagne gold, floating musical notes of light, an old recording device, ${STYLE}` },
+  { id: 6, src: room06, localPath: "img/rooms/room-06.webp", bg: "#19100B", accent: "#FFF3D4", aspectRatio: "3:4", lighting: "a single ray of light on a central book", promptEn: `A tall dark mahogany library of holy books, a single ray of light falling on one open book in the center, ${STYLE}` },
+  { id: 7, src: room07, localPath: "img/rooms/room-07.webp", bg: "#231811", accent: "#DFC79A", seal: "#8B1D1D", aspectRatio: "3:4", lighting: "archive lamp over open drawers", promptEn: `An old archive with open wooden drawers, parchment files tied with string, red wax seals, ${STYLE}` },
+  { id: 8, src: room08, localPath: "img/rooms/room-08.webp", bg: "#161310", accent: "#DDA94B", aspectRatio: "4:3", lighting: "engraved bronze board, mechanical", promptEn: `A mechanical engraved dark bronze board with rows of letter tiles, gears behind it, ${STYLE}` },
+  { id: 9, src: room09, localPath: "img/rooms/room-09.webp", bg: "#1E150D", accent: "#C8963E", aspectRatio: "1:1", lighting: "metallic sparkle on coins", promptEn: `A simple bowl of gold coins glowing softly on dark wood, restraint and calm, ${STYLE}` },
+  { id: 10, src: room10, localPath: "img/rooms/room-10.webp", bg: "#241B14", accent: "#F5E9CE", aspectRatio: "1:1", lighting: "soft light on a wall of albums", promptEn: `A soft cream and wood wall of family photo albums gently lit, ${STYLE}`, inQuestions: "Childhood trios: identical frame for the 3 photos, object-fit cover, object-position top so heads are never cut." },
+  { id: 11, src: room11, localPath: "img/rooms/room-11.webp", bg: "#17100B", accent: "#C5A672", seal: "#8B1D1D", panel: "#2E2016", aspectRatio: "4:3", lighting: "a giant open leather book", promptEn: `A giant open dark leather book with a red ribbon bookmark and a copper clasp, on a flat desert rock at sunset, ${STYLE}`, inQuestions: "Derech eretz: a clean, clear illustration of the situation, with the Torah source tag at the bottom of the card." },
+  { id: 12, src: room12, localPath: "img/rooms/room-12.webp", bg: "#241C13", accent: "#FFF3D4", dawn: "#FFF3D4", aspectRatio: "16:9", lighting: "soft dawn gold, a gently lit sanctuary", promptEn: `A gently lit ancient sanctuary in soft dawn gold, a glowing heart-shaped lock, ${STYLE}` },
 ];
 
 export const ROOM_MEDIA = Object.fromEntries(ROOM_SPECS.map((room) => [room.id, {

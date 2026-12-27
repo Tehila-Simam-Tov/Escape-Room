@@ -34,10 +34,10 @@ body.is-key-reveal { overflow: hidden; }
   animation: kr-flicker 5.2s ease-in-out infinite alternate;
 }
 @keyframes kr-flicker { 0% { opacity: .75; } 35% { opacity: .95; } 60% { opacity: .82; } 100% { opacity: 1; } }
-.kr-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 72% 68% at 50% 46%, transparent 40%, rgba(6, 4, 3, .55) 72%, rgba(6, 4, 3, .94) 100%); }
+.kr-vignette { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 72% 68% at 50% 46%, transparent 55%, rgba(30, 16, 5, .3) 80%, rgba(30, 16, 5, .55) 100%); }
 .kr-scrim { position: absolute; inset-inline: 0; z-index: 1; pointer-events: none; }
-.kr-scrim-top { top: 0; height: clamp(120px, 20vh, 190px); background: linear-gradient(180deg, rgba(6, 4, 3, .82), rgba(6, 4, 3, .38) 60%, transparent); }
-.kr-scrim-bottom { bottom: 0; height: clamp(200px, 34vh, 330px); background: linear-gradient(0deg, rgba(6, 4, 3, .9), rgba(6, 4, 3, .55) 55%, transparent); }
+.kr-scrim-top { top: 0; height: clamp(120px, 20vh, 190px); background: linear-gradient(180deg, rgba(30, 16, 5, .8), rgba(30, 16, 5, .5) 60%, transparent); }
+.kr-scrim-bottom { bottom: 0; height: clamp(200px, 34vh, 330px); background: linear-gradient(0deg, rgba(30, 16, 5, .78), rgba(30, 16, 5, .42) 55%, transparent); }
 
 /* ---------- the twelve locks ---------- */
 .kr-strip { grid-row: 1; position: relative; z-index: 3; padding: clamp(12px, 2.4vh, 24px) 16px 0; }
@@ -111,7 +111,7 @@ body.is-key-reveal .captions p { background: none; border: 0; box-shadow: none; 
 
 /* ---------- the plate without WebGL: real CSS 3D layers ---------- */
 .kr-css-world { perspective: 900px; overflow: hidden; }
-.kr-css-room { position: absolute; inset: -6%; background: var(--key-obsidian-room) center / cover no-repeat; filter: blur(6px) brightness(.55); animation: kr-kenburns 24s ease-in-out infinite alternate; }
+.kr-css-room { position: absolute; inset: -6%; background: var(--key-obsidian-room) center / cover no-repeat; filter: blur(1px) brightness(.85); animation: kr-kenburns 24s ease-in-out infinite alternate; }
 @keyframes kr-kenburns { from { transform: scale(1.04) translate(1%, .5%); } to { transform: scale(1.14) translate(-1.5%, -1%); } }
 .kr-css-plate {
   position: absolute; left: 50%; top: 44%; width: clamp(130px, 17vh, 200px); aspect-ratio: 1.18 / 1.4;
