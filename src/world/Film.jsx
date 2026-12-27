@@ -50,7 +50,7 @@ export const ROOM_WORLDS = {
   9: { film: "treasure" }, // the sun moves through the treasure hall
   10: { film: "world-10" }, // another frame gets its light
   11: { film: "world-11" }, // the book opens
-  12: { film: "heart-grow" }, // the heart is drawn in light, a little more with every answer
+  12: { film: "heart-grow" }, // the crystal heart is put together, a little more with every answer
 };
 // Between the last answer and the key: what the opened lock brought about.
 export const OPEN_FILMS = {

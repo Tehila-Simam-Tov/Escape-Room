@@ -122,3 +122,12 @@
 .scene-stage[data-room="9"] .room-briefing:has(.film) .briefing-shade { background: linear-gradient(0deg, rgba(52, 30, 10, .56) 0%, rgba(52, 30, 10, .34) 40%, rgba(52, 30, 10, 0) 66%) !important; }
 .scene-stage[data-room="9"] .room-briefing:has(.film) .briefing-copy { background: radial-gradient(closest-side, rgba(38, 20, 5, .7), rgba(38, 20, 5, .52) 60%, transparent); }
 .scene-stage:is([data-room="9"], [data-room="12"]) .room-briefing:has(.film) .briefing-kicker { color: #fff0c4; -webkit-text-fill-color: #fff0c4; text-shadow: 0 1px 3px #241003, 0 0 12px #241003; }
+/* room 12: the crystal heart stands above the words, so the title takes one line and the words a wider place */
+.scene-stage[data-room="12"] .room-briefing:has(.film) .briefing-kicker { width: fit-content; margin-inline: auto; padding: 3px 14px; border-radius: 99px; background: radial-gradient(closest-side, rgba(38, 14, 8, .62), rgba(38, 14, 8, .4) 70%, transparent); }
+@media (min-width: 900px) {
+  .scene-stage[data-room="12"] .room-briefing:has(.film) .briefing-copy { width: min(1080px, 100%); padding-bottom: clamp(24px, 5vh, 60px); }
+  .scene-stage[data-room="12"] .room-briefing:has(.film) .briefing-title.room-letters { font-size: clamp(38px, 4.6vw, 80px); white-space: nowrap; }
+  .scene-stage[data-room="12"] .room-briefing:has(.film) .briefing-text { max-width: 940px; }
+  .scene-stage[data-room="12"] .room-briefing:has(.film) .briefing-rule { margin: 12px auto; }
+}
+.film-interlude .film-skip { padding: 6px 14px; border-radius: 99px; background: rgba(38, 18, 8, .55); color: #fff0c4; }
