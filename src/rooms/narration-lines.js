@@ -83,7 +83,7 @@ export const RAPID_LINE = "ניסיון פריצה זוהה! מערכת ההגנ
 // 5. The finale.
 // Before the chest opens (the code screen, all twelve locks lit).
 export const BEFORE_OPEN_LINE = "תמר מביטה בתיבה. שנים עשר המנעולים. שנים עשר המפתחות. כל הדרך שעברתן יחד הובילה לרגע הזה. המנעולים כולם מוארים, אבל התיבה עדיין מחכה. נותרה רק פתיחה אחת. האם אתן מוכנות לגלות מהו המטמון?";
-// The chest opening: each line waits for its moment in the film (see ChestFinalePhoto), then the next follows.
+// The chest opening: each line waits for its moment in the film (see finale-grand/ChestFinaleGrand), then the next follows.
 export const FINALE_LINES = [
   // the lid rises
   "עם קרן האור הראשונה, המכסה נפתח לאט.",

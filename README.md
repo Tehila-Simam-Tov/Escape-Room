@@ -47,7 +47,7 @@ No account, backend, database, or API key is required.
 - Synchronized background music and sound effects
 - Full-screen, narration, music, and effects controls
 - Persistent player names, team names, progress, answers, collected letters, and room positions
-- Dynamic 3D lock animations and a CSS 3D chest-opening sequence
+- The chest found in the desert with twelve clickable padlocks, and a full-screen film for its opening
 - Local progress reset and replay support
 - Reduced-motion support
 - Graceful fallback when local storage is unavailable
@@ -276,7 +276,8 @@ Bat_Misva/
     ├── audio.js               # Web Audio, music, effects, and narration
     ├── cinema.jsx             # Desert cinema scene and chest presentation
     ├── desert.js              # Desert media and credit data
-    ├── Chest3D.jsx            # Three-dimensional chest
+    ├── world/ChestBoard.jsx  # The chest on the main board: its photograph with twelve padlock buttons
+    ├── world/finale-grand/   # The ending: one film (scripts/make-finale.py), the parchment, the title
     ├── styles.css             # Core cinematic design system
     ├── calm.css               # Calm layout and interface rules
     ├── world.css              # World, materials, and room styles

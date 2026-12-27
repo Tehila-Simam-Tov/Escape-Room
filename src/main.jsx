@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { sound, narrate, stopNarration, ROOM_MOODS } from "./audio.js";
-import { Atmosphere, Chest, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
+import { Atmosphere, DesertScene, LightBurst, Particles, SoundHud } from "./cinema.jsx";
 import { DESERT, PHOTO_CREDITS } from "./desert.js";
 import { DEED_ORDER, deedPhoto, DEED_CREDITS } from "./rooms/deed-photos.js";
 import { ROOM_CONTENT } from "./rooms/content.js";
@@ -11,10 +11,10 @@ import { GateEmblem, GoldenKey, GATE_THEMES, GATE_IMAGES, FX, gateStyle } from "
 import { RapidGame } from "./rooms/RapidGame.jsx";
 import { Crossword } from "./rooms/Crossword.jsx";
 import { ThemedStage, THEMED_ROOMS } from "./rooms/ThemedStage.jsx";
-import { Chest3D } from "./Chest3D.jsx";
+import { ChestBoard } from "./world/ChestBoard.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
-import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
+import { ChestFinaleGrand } from "./world/finale-grand/ChestFinaleGrand.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { CaseRecord } from "./world/CaseRecord.jsx";
 import { Film, FilmInterlude, filmStill, SCENES, ROOM_FILMS, OPEN_FILMS, LiveFilm, useReportProgress } from "./world/Film.jsx";
@@ -1018,12 +1018,11 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
     <main className="screen screen-map screen-station" dir="rtl" id="main-content" tabIndex="-1">
       <ArchiveHeader name={state.name} completedCount={completedCount} />
       <section className="station-chest" aria-label="התיבה">
-        <Chest3D
+        <ChestBoard
           completed={state.completed}
           current={nextLock?.id ?? null}
           names={names}
           onLock={onOpenLock}
-          fallback={<Chest completed={state.completed} current={nextLock?.id ?? null} onLock={onOpenLock} size="large" names={names} />}
         />
         <p className="station-status">
           {completedCount === 12 ? "כל 12 המפתחות זוהו. התיבה מוכנה לפתיחה." : `נפתחו ${completedCount} מנעולים. ${12 - completedCount} עדיין נעולים.`}
@@ -1971,7 +1970,7 @@ function App() {
   if (state.screen === "reveal" && activeLock) return withStorageNotice(<KeyReveal lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onRecord={toRecord} />);
   if (state.screen === "record" && activeLock) return withStorageNotice(<CaseRecordScreen lock={activeLock} completed={state.completed} team={state.teamNames?.[activeLock.id]?.trim()} onMap={backToMap} onNext={enterRoom} onFinal={enterFinalCode} onShown={(id) => markStamped([id])} />);
   if (state.screen === "password") return withStorageNotice(<PasswordScreen state={state} onBack={backToMap} onOpenChest={openTreasure} />);
-  if (state.screen === "treasure") return withStorageNotice(<ChestFinalePhoto locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
+  if (state.screen === "treasure") return withStorageNotice(<ChestFinaleGrand locks={LOCKS} completed={state.completed} heroine={HEROINE} onMap={backToMap} />);
   return withStorageNotice(<MapScreen state={state} onOpenLock={enterRoom} onEnterFinal={enterFinalCode} onReset={resetProgress} onTeamName={setTeamName} onStamped={markStamped} />);
 }
 
