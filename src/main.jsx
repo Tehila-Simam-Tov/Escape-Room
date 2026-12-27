@@ -11,6 +11,7 @@ import { GateEmblem, GoldenKey, GATE_THEMES, GATE_IMAGES, FX, gateStyle } from "
 import { RapidGame } from "./rooms/RapidGame.jsx";
 import { Crossword } from "./rooms/Crossword.jsx";
 import { ThemedStage, THEMED_ROOMS } from "./rooms/ThemedStage.jsx";
+import { JourneyAlbum } from "./world/JourneyAlbum.jsx";
 import { ChestBoard } from "./world/ChestBoard.jsx";
 import { MEDIA_MANIFEST, roomPaletteStyle, backdrop } from "./media-manifest.js";
 import { loadOverrides } from "./overrides.js";
@@ -1039,6 +1040,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
         <TypeCase completed={state.completed} />
         <CaseNotebook state={state} completedCount={completedCount} onOpenLock={onOpenLock} onTeamName={onTeamName} onStamped={onStamped} />
       </section>
+      <JourneyAlbum locks={LOCKS} completed={state.completed} photos={EVIDENCE_IMAGES} current={nextLock?.id ?? null} onOpen={onOpenLock} />
       <footer className="screen-footer">
         <span>המסע נשמר במכשיר הזה בלבד</span>
         <button type="button" className="text-button reset-progress-button" onClick={onReset}>איפוס ההתקדמות</button>
@@ -1934,7 +1936,7 @@ function App() {
       return { variant: "room", photo: EVIDENCE_IMAGES[activeLock.id - 1], film: <LiveFilm room={activeLock.id} />, tone: activeLock.kind === "rapid" ? "alert" : "study", particles: "gold" };
     }
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
-    if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
+    if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, film: <Film scene={SCENES.wakes} />, tone: "golden", particles: "gold" };
     if (state.screen === "map") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
     return { variant: "desert", photo: filmStill("still-desert"), tone: "golden", particles: "dust" };
   })();

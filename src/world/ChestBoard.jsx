@@ -40,8 +40,8 @@ export function ChestBoard({ completed, current, names, onLock }) {
   useEffect(() => { if (all) preloadFinale(); }, [all]);
 
   return (
-    <div className={`chest-board ${all ? "is-ready" : ""}`} role="group" aria-label="התיבה ו־12 המנעולים שלה">
-      <div className="chest-board-photo" aria-hidden="true"><img src={chestPhoto} alt="" draggable="false" /><span className="chest-board-sun" /></div>
+    <div className={`chest-board ${all ? "is-ready" : ""}`} role="group" aria-label="התיבה ו־12 המנעולים שלה" style={{ "--keys": Object.keys(completed).length / 12 }}>
+      <div className="chest-board-photo" aria-hidden="true"><img src={chestPhoto} alt="" draggable="false" /><span className="chest-board-sun" /><span className="film-sweep" /><span className="film-sand"><i /><i /><i /></span></div>
       {PADLOCKS.map(([x, y], i) => {
         const id = i + 1;
         const letter = completed[id];

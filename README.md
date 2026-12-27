@@ -91,6 +91,18 @@ If browser storage is unavailable or blocked, the interface displays a clear not
 
 ---
 
+### The Ending
+
+1. **The film** (`img/finale/finale.mp4`, cut by `scripts/make-finale.py`) ends with the scroll rising out of the chest and the heart of light.
+2. **The letter** is written by hand on the open parchment in the picture itself (`img/finale/parchment.webp`). Its text is `LETTER` in `src/world/finale-grand/ChestFinaleGrand.jsx`.
+3. **The closing song** starts from the button "לשיר הסיום" (`public/ending/song.mp3`), over films of the whole journey (`ClosingSong.jsx`).
+4. **The closing logo** (`public/ending/logo.html`) opens by itself when the song has ended.
+
+To replace the song or the logo, replace the file in `public/ending/` under the same name. `src/world/finale-grand/song-light.js` holds the loudness of this song; the light follows it.
+Any stage can be opened directly with `?finaleStage=letter|end|song|logo` once the game is on its ending.
+
+---
+
 ## The Twelve Keys
 
 | Key | Investigation | Core Challenge |

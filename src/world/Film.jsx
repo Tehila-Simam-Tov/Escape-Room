@@ -55,12 +55,16 @@ export const ROOM_WORLDS = {
 // Between the last answer and the key: what the opened lock brought about.
 export const OPEN_FILMS = {
   1: { film: "open-01", ms: 5000 },
+  2: { film: "chest-locks", sand: true, ms: 6600 }, // a ray of sun passes from lock to lock
   3: { film: "open-03", sand: true, ms: 6400 },
+  4: { film: "open-04", sweep: true, ms: 5400 }, // the hourglass: there was enough time
+  5: { film: "open-05", ms: 6000 }, // the noise becomes one calm wave
   6: { film: "open-06", ms: 7800 },
   7: { film: "open-07", ms: 4500 },
   8: { film: "open-08", sand: true, glow: [31, 38, 26], ms: 5600 },
   9: { still: "still-coins", sand: true, sweep: true, ms: 5600 },
   11: { film: "open-11", ms: 6200 },
+  12: { film: "chest-wakes", sand: true, ms: 7400 }, // the twelve locks light up
 };
 
 const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -134,6 +138,7 @@ export function LiveFilm({ room, steps = 8, className = "" }) {
       {scene.sand && <span className="film-sand"><i /><i /><i /></span>}
       <span className="live-light" />
       <span className="live-pass" key={done} />
+      {done > 0 && <span className="live-motes" key={`m${done}`}>{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ "--m": i, "--w": (i * 7) % 4 }} />)}</span>}
     </div>
   );
 }

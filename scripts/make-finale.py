@@ -2,7 +2,8 @@
 
 One film, no sound (the game plays the sound and the narration by the film's clock, see src/world/finale-grand):
 the flight into the gorge - the twelve rooms, one after another - the doors open to the sun - the ray over the chest -
-the twelve locks light up - they open and the lid rises - the light goes up to the sky.
+the twelve locks light up - they open and the lid rises - the light goes up to the sky -
+the scroll rises out of the open chest and the heart above it fills with light.
 
     python scripts/make-finale.py [shot ...]     (needs: pip install imageio-ffmpeg; no names: only what is missing)
 
@@ -39,6 +40,7 @@ SHOTS = [
     ("wake",   "438fb989", 3.6, 7.0, 1.8, 1.1, .8),    # the locks light up
     ("open",   "b3e48b3d", 0.7, 2.9, 2.6, 1.05, .8),   # the locks open, the lid rises
     ("light",  "b3e48b3d", 2.9, 4.7, 2.6, 1.0, 0),     # the light goes up
+    ("scroll", "b2a531c0", 0.0, 7.9, 1.6, 1.22, 1.3),  # out of the light: the scroll rises from the chest, and the heart above it fills with light
 ]
 length = lambda s: (s[3] - s[2]) * s[4]
 
@@ -46,6 +48,7 @@ def cut(s):
     name, key, a, b, slow, gamma, _ = s
     path, out = src(key), f"{WORK}/{name}.mp4"
     grade = f"eq=gamma={gamma}:contrast=1.06:saturation=1.08,format=yuv420p"
+    if name == "scroll": grade = "colorbalance=rm=.05:bm=-.06," + grade  # the warm light of the desert before it
     if path.endswith(".jpg"):
         # without the lamp on the lid (coins) the lower part of the picture is used
         crop = "crop=iw*0.72:ih*0.72:iw*0.1:ih*0.28," if name == "key-09" else ""

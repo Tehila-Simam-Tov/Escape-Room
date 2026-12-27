@@ -102,3 +102,18 @@
   .film-glow { opacity: .45; }
   .film.is-on .film-engraving { animation: none; opacity: .92; }
 }
+
+/* ---------- a few golden grains rise when an answer was found ---------- */
+.live-motes { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.live-motes i {
+  position: absolute; bottom: -3%; left: calc(4% + var(--m) * 6.6%); width: calc(4px + var(--w) * 2px); aspect-ratio: 1; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fffbe2, #ffce72 45%, transparent 72%); box-shadow: 0 0 12px rgba(255, 190, 84, .8);
+  animation: live-mote calc(4.6s + var(--w) * .8s) ease-out calc(var(--w) * .28s) both;
+}
+@keyframes live-mote { 0% { opacity: 0; transform: none; } 18% { opacity: .95; } 100% { opacity: 0; transform: translate(calc((var(--w) - 1.5) * 34px), calc(-46vh - var(--w) * 9vh)); } }
+/* the code of the chest: the locks light up behind it, in the open desert */
+.atmosphere > .film { z-index: 0; }
+/* the chest on the station: the sun reaches it more with every lock that opens, and the wind passes over the sand */
+.chest-board-photo .film-sand, .chest-board-photo .film-sweep { opacity: calc(.45 + var(--keys, 0) * .55); }
+.chest-board-sun { scale: calc(1 + var(--keys, 0) * .45); }
+@media (prefers-reduced-motion: reduce) { .live-motes { display: none; } }
