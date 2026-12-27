@@ -19,6 +19,7 @@ import { loadOverrides } from "./overrides.js";
 import { ChestFinalePhoto } from "./world/finale-photo/ChestFinalePhoto.jsx";
 import { KeyRevealStage } from "./world/KeyRevealStage.jsx";
 import { CaseRecord } from "./world/CaseRecord.jsx";
+import { Film, FilmInterlude, filmStill, SCENES, ROOM_FILMS, OPEN_FILMS } from "./world/Film.jsx";
 import { GameMasterDrawer, Captions, CaptionedText, useSkipNarration } from "./GameMaster.jsx";
 import { BonusButton } from "./BonusQuestions.jsx";
 import { bonusPool } from "./bonusQuestions.js";
@@ -62,25 +63,21 @@ const PROLOGUE = [
   {
     time: "רגע לפני בת המצווה",
     title: "במדבר יהודה",
-    photo: DESERT.hills,
-    tone: "day",
+    scene: "desert",
     text: STORY_LINES[0],
   },
   {
     time: "בין הסלעים",
     title: "השקט של המדבר",
-    photo: DESERT.hills,
-    tone: "day",
-    // The same hills as the first scene, closer: the camera walks in among the rocks.
-    frame: { size: "160%", pos: "85% 90%" },
+    // The same walk goes on: in among the rocks, to a light that should not be there.
+    scene: "rocks",
     text: STORY_LINES[1],
   },
   {
     time: "תיבה עתיקה",
     title: "התיבה מתעוררת",
-    photo: DESERT.plain,
-    tone: "golden",
-    chest: true,
+    // The twelve locks of the chest light up one after another.
+    scene: "wakes",
     cls: 4,
     text: WAKE_LINE,
   },
@@ -508,7 +505,9 @@ const PROLOGUE_SFX = ["goldBell", "whoosh", "rumble"];
 // a wide desert, the wind moves the sand and slowly uncovers an old chest, a ray of sun on its metal and its twelve
 // locks, then the engraving on the lid. Every narrated line (GATE_LINES) has its matching picture and sound.
 // Each beat of the shot holds at least this long, and otherwise as long as its line of narration.
-const GATE_MIN = [1500, 1800, 4400, 3200, 3600, 0];
+const GATE_MIN = [1500, 1800, 4800, 6600, 4200, 0];
+// The picture of each beat: the open desert, the chest in the sand, the sun on its twelve locks, the plate on the lid, the title.
+const GATE_SCENES = [["wide", [0, 1]], ["found", [2]], ["locks", [3]], ["plate", [4]], ["chest", [5]]];
 const GATE_SFX = [["gust"], [], ["sand", "gust"], ["glint"], ["mechanism", "boom"], []];
 
 function Gate({ onEnter, withSound: startWithSound = false }) {
@@ -570,20 +569,13 @@ function Gate({ onEnter, withSound: startWithSound = false }) {
 
   return (
     <main className={`screen screen-gate cine from-story beat-${beat} ${launching ? "is-launching" : ""}`} dir="rtl" tabIndex="-1">
-      <div className="cine-world" key={run} aria-hidden="true">
-        <div className="cine-photo cine-plain" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-        <div className="cine-sky" />
-        <div className="cine-sun"><i /></div>
-        <div className="cine-dig">
-          <img className="cine-chest cine-chest-closed" src={FX.chestClosed} alt="" />
-          <span className="cine-mark">12</span>
-          <span className="cine-glint" />
-          <div className="cine-sandpile" style={{ backgroundImage: `url("${DESERT.plain}")` }} />
-          <div className="cine-spray">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ "--i": i }} />)}</div>
-        </div>
-        <div className="cine-photo cine-foreground" style={{ backgroundImage: `url("${DESERT.plateau}")` }} />
-        <Particles mode="dust" count={70} />
-        <div className="cine-grade" />
+      <div className="film-world" key={run} aria-hidden="true">
+        {GATE_SCENES.map(([name, beats]) => (
+          <Film key={name} scene={SCENES[name]} on={beats.includes(beat)}>
+            {name === "plate" && <span className="film-engraving">לבת שתגיע ביום שבו<br />תיכנס לעול מצוות</span>}
+          </Film>
+        ))}
+        <Particles mode="dust" count={50} />
       </div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
@@ -679,11 +671,11 @@ function Prologue({ part = "cave", onDone, onSkip }) {
 
   return (
     <main className={`screen screen-prologue scene-${scene.cls ?? index} ${leaving ? "is-leaving" : ""}`} dir="rtl" tabIndex="-1" onClick={tapBackdrop}>
-      <div className="prologue-backdrop" key={`bg-${index}`}><DesertScene photo={scene.photo} tone={scene.tone} frame={scene.frame} /></div>
+      <div className="prologue-film" aria-hidden="true">
+        {PROLOGUE.slice(first, end).map((item, i) => <Film key={item.scene} scene={SCENES[item.scene]} on={first + i === index} />)}
+      </div>
       <div className="letterbox letterbox-top" aria-hidden="true" />
       <div className="letterbox letterbox-bottom" aria-hidden="true" />
-      {scene.chest && <div className="prologue-chest" key={`chest-${index}`}><Chest open={false} size="medium" /></div>}
-      {scene.chest && <LightBurst intensity={0.7} />}
       <section className="prologue-scene" key={index} aria-live="polite">
         <p className="prologue-time">{scene.time}</p>
         <h1 className="gold-title">{scene.title}</h1>
@@ -831,7 +823,7 @@ function Opening({ onStart, savedTeams = {} }) {
           <button type="button" className="ghost-button replay-prologue" onClick={() => setStage("prologue")}>↺ לצפות שוב בפתיח</button>
         </section>
         <div className="intro-illustration">
-          <Chest size="large" />
+          <img className="intro-photo" src={filmStill("still-chest")} alt="התיבה העתיקה בחול המדבר, ועליה שנים עשר מנעולים" />
           <div className="floating-note">חרוט על המכסה<br /><b>״לבת שתגיע ביום שבו תיכנס לעול מצוות.״</b></div>
         </div>
       </div>
@@ -1067,7 +1059,7 @@ function MapScreen({ state, onOpenLock, onEnterFinal, onReset, onTeamName, onSta
 // The sound each room makes as it appears (archive pages, the mechanism, the recorder...).
 const ROOM_SOUNDS = { 1: "focus", 2: "page", 3: "glint", 4: "mechanism", 5: "static", 6: "page", 7: "page", 8: "write", 9: "coin", 10: "glint", 11: "page", 12: "swell" };
 
-function RoomBriefing({ kicker, title, text, narration, photo, fallback, section = false, sfx, onDone }) {
+function RoomBriefing({ kicker, title, text, narration, photo, film, fallback, section = false, sfx, onDone }) {
   const [phase, setPhase] = useState("speaking");
   const team = useContext(RoomTeam);
   const typing = useRef(false);
@@ -1117,7 +1109,9 @@ function RoomBriefing({ kicker, title, text, narration, photo, fallback, section
 
   return (
     <div ref={roomRef} onPointerMove={onMove} className={`room-briefing ${section ? "is-section" : ""} ${phase === "leaving" ? "is-leaving" : ""}`} dir="rtl" role="region" aria-label={title} onAnimationEnd={(event) => { if (event.animationName === "briefing-out") leave(); }}>
-      <div className="briefing-depth" aria-hidden="true"><div className="briefing-photo" style={{ backgroundImage: backdrop(photo, fallback || "linear-gradient(#16100B, #090705)") }} /></div>
+      <div className="briefing-depth" aria-hidden="true">{film
+        ? <Film scene={film} />
+        : <div className="briefing-photo" style={{ backgroundImage: backdrop(photo, fallback || "linear-gradient(#16100B, #090705)") }} />}</div>
       <div className="briefing-shade" aria-hidden="true" />
       <div className="briefing-rays" aria-hidden="true"><i /><i /><i /><i /></div>
       <div className="briefing-motes" aria-hidden="true">{Array.from({ length: 26 }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%`, animationDelay: `${-(i * 1.7) % 14}s`, animationDuration: `${11 + (i % 7) * 2}s` }} />)}</div>
@@ -1157,6 +1151,7 @@ function RoomScreen({ state, lock, onMap, onAnswer }) {
         text={roomBriefingText(lock)}
         narration={roomOpening(lock)}
         photo={briefingImage(lock.id)}
+        film={ROOM_FILMS[lock.id]}
         fallback={ROOM_FALLBACK(lock.id)}
         sfx={ROOM_SOUNDS[lock.id]}
         onDone={() => setBriefed(true)}
@@ -1507,6 +1502,10 @@ const UNLOCK_MOMENTS = {
 // The lock opens inside the room, in 3D: the key turns, the letter plate rises, and its light goes to its place on the board.
 function KeyReveal({ lock, completed, team, onMap, onNext, onFinal, onRecord }) {
   const nextLock = LOCKS.find((item) => !completed[item.id]);
+  // In some rooms a short film comes first: what the opened lock brought about.
+  const film = OPEN_FILMS[lock.id];
+  const [filmed, setFilmed] = useState(() => !film || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || new URLSearchParams(window.location.search).has("revealAt"));
+  if (!filmed) return <FilmInterlude scene={film} onDone={() => setFilmed(true)} />;
   return (
     <KeyRevealStage
       lock={lock}
@@ -1940,7 +1939,7 @@ function App() {
     if (state.screen === "treasure") return { variant: "treasure", photo: DESERT.palms, tone: "golden", particles: "gold" };
     if (state.screen === "password") return { variant: "desert", photo: DESERT.hills, tone: "golden", particles: "gold" };
     if (state.screen === "map") return { variant: "room", photo: stationImage, tone: "study", particles: "dust" };
-    return { variant: "desert", photo: DESERT.canyon, tone: "golden", particles: "dust" };
+    return { variant: "desert", photo: filmStill("still-desert"), tone: "golden", particles: "dust" };
   })();
   const sceneKey = `${state.screen}-${state.screen === "room" ? state.activeLockId : ""}`;
   const withStorageNotice = (screen) => (

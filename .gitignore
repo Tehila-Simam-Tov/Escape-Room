@@ -5,3 +5,5 @@ dist
 ~$*
 scripts/.tts-cache
 voice-samples
+# the source clips (large); the cut films are in img/films (scripts/make-films.py)
+videos

@@ -7,7 +7,7 @@ import scrollImg from "../../assets/finale/golden/scroll.webp";
 import shotSun from "../../assets/finale/golden/shot-sun.webp";
 import shotRow from "../../assets/finale/golden/shot-row.webp";
 import shotLocks from "../../assets/finale/golden/shot-locks.webp";
-import shotDusk from "../../assets/finale/golden/shot-dusk.webp";
+import { Film, SCENES } from "../Film.jsx";
 import "./finale-photo.css";
 import { FINALE_LINES, END_TITLE, END_LINE } from "../../rooms/narration-lines.js";
 
@@ -20,12 +20,13 @@ import { FINALE_LINES, END_TITLE, END_LINE } from "../../rooms/narration-lines.j
 //
 // Before it, three photographs of the same chest in the same sunset (the reel): the land and the sun with the chest
 // in the sand; the camera travels along its row of locks; close on its twelve locks, which open one by one.
-// Then the reel dissolves into the plate, where the lid rises. At the end, a fourth photograph behind the epilogue.
+// Then the reel dissolves into the plate, where the lid rises. Then the parchment rises open above the chest,
+// and over it the soft light of a heart.
 //
 // beats: 0 the sun and the chest · 1 along the locks · 2 close, the locks open (12 × 650ms) · 3 the dissolve, silence ·
 //        4 the lid rises · 5 close on the parchment · 6 it rises, unrolls, and the words are written on it · 7 the still loop
 // (the camera moves of the reel in finale-photo.css are timed to these beats)
-const BEATS = [0, 4800, 9800, 18600, 20800, 26800, 30300, 41800];
+const BEATS = [0, 4800, 9800, 18600, 20800, 26800, 32800, 44300];
 const LOCK_START = 10600;
 const LOCK_STEP = 650;
 // the twelve padlocks in the close photograph (% of its width and height); 01 is the top one on the right,
@@ -125,8 +126,8 @@ export function ChestFinalePhoto({ locks, completed, heroine, onMap }) {
           </div>
           <span className="fp-veil" />
         </div>
-        {/* the last photograph, behind the epilogue */}
-        <div className="fp-shot fp-shot-dusk"><div className="fp-shot-frame"><img src={shotDusk} alt="" /></div></div>
+        {/* the last photograph: the parchment rises out of the chest; it stays behind the letter and the epilogue */}
+        <Film scene={SCENES.ending} on={beat >= 5} />
         <div className="fp-grade" />
         <div className="fp-grain" />
       </div>
